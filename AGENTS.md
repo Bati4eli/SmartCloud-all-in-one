@@ -4,10 +4,11 @@ For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
 <!-- SPECKIT END -->
 
-Этот каталог объединяет **три независимых git-репозитория**:
+Этот каталог объединяет **четыре независимых git-репозитория**:
 - `SmartCloud-Backend-apps`
 - `SmartCloud-Android`
 - `SmartCloud-Frontend`
+- `SmartCloud-Desktop-Avalonia`
 
 Документ задает правила работы AI-агента на уровне общей папки.
 
@@ -22,6 +23,7 @@ shell commands, and other important information, read the current plan
    - `SmartCloud-Backend-apps/AGENTS.md`
    - `SmartCloud-Android/AGENTS.md`
    - `SmartCloud-Frontend/AGENTS.md`
+   - `SmartCloud-Desktop-Avalonia/AGENTS.md`
 
 При конфликте правил агент обязан явно указать конфликт и запросить приоритет у пользователя.
 
@@ -32,12 +34,13 @@ shell commands, and other important information, read the current plan
 - Не выполнять git-команды в корневой папке-агрегаторе (она не является единым репозиторием).
 
 ## 3. Git-Дисциплина
-- `SmartCloud-Backend-apps`, `SmartCloud-Android` и `SmartCloud-Frontend` считать отдельными зонами ответственности.
+- `SmartCloud-Backend-apps`, `SmartCloud-Android`, `SmartCloud-Frontend` и `SmartCloud-Desktop-Avalonia` считать отдельными зонами ответственности.
 - Проверять статус отдельно в каждом репозитории (`git status` в каждой папке).
 - Если изменения в нескольких репозиториях нужны по задаче, фиксировать это явно в отчете:
   - что изменено в backend;
   - что изменено в android-клиенте;
   - что изменено в web-клиенте;
+  - что изменено в desktop-клиенте;
   - почему изменения связаны.
 - Не выполнять откат/сброс (`reset --hard`, `checkout --`) без явного разрешения пользователя.
 - Не выполнять `stash`.
@@ -47,12 +50,19 @@ shell commands, and other important information, read the current plan
 
 ## 4. Контракты И Синхронизация
 - Если меняется контракт взаимодействия (DTO, protobuf/gRPC, API-модели), проверить влияние на все клиенты.
-- При необходимости синхронно обновить backend, android-клиент и web-клиент.
+- При необходимости синхронно обновить backend, android-клиент, web-клиент и desktop-клиент: десктоп поддерживается
+  автоматически в той же задаче, без отдельной просьбы пользователя.
 - После изменения `.proto` в backend перегенерировать TS-клиенты: `npm run gen:proto` в `SmartCloud-Frontend`.
 - Android хранит копию proto в `SmartCloud-Android/Common-gRPC/src/main/proto`: после изменения `.proto` в backend скопировать изменённые файлы туда.
+- `SmartCloud-Desktop-Avalonia` читает proto напрямую из backend: после изменения `.proto` в его папке выполнить
+  `dotnet build SmartCloud.Desktop.sln` и `dotnet test`, поправить сломанный код; если меняется смысл RPC, которые
+  использует синхронизация (`get_sub_files`, `upload_file`, `download_file`, `rename_file`, `delete_file`, `create_folder`,
+  `get_file_info`, вход/refresh), обновить `GrpcCloudApi`/`AuthService` и тесты на `FakeCloud`.
 - В итоговом отчете отдельным пунктом описать совместимость версий и что нужно обновить/пересобрать.
 
 ## 5. Синхронизация UI Между Клиентами
 - Любое изменение UI или поведения экрана (новый экран, подпись, переход, жест, раскладка) применять одновременно в `SmartCloud-Frontend` и `SmartCloud-Android`, если пользователь не ограничил задачу одним клиентом.
 - Тексты, порядок элементов и переходы держать одинаковыми в обоих клиентах; платформенные отличия (жесты, системные диалоги) допустимы.
 - Если изменение невозможно применить к одному из клиентов (нет API, платформенное ограничение, другая модель навигации), в итоговом сообщении явно отметить это строкой с эмодзи `❗`: какой клиент, что не перенесено и почему.
+- `SmartCloud-Desktop-Avalonia` в синхронизацию UI не входит: у него только UI настроек синхронизации. Изменения API
+  (§4) в нём поддерживаются всегда, изменения экранов web/Android — нет.

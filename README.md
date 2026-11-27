@@ -208,7 +208,7 @@ flowchart TB
         direction LR
         Web["🌐 Web / PWA"]
         Android["📱 Android"]
-        Desktop["🖥️ Desktop"]
+        Desktop["🖥️ Desktop · Avalonia"]
     end
 
     Nginx["🚪 Nginx · TLS<br/>маршрут по имени метода"]
@@ -362,9 +362,9 @@ sequenceDiagram
 | [SmartCloud-Backend-apps](https://github.com/Bati4eli/SmartCloud-Backend-apps) | Сервер, обработка медиа, развёртывание | Java 25, Groovy, Spring Boot, Python, gRPC, Kafka, PostgreSQL |
 | [SmartCloud-Frontend](https://github.com/Bati4eli/SmartCloud-Frontend) | Веб-клиент, устанавливается как PWA | Angular 21, Material 3, gRPC-Web, Leaflet |
 | [SmartCloud-Android](https://github.com/Bati4eli/SmartCloud-Android) | Android-клиент с автозагрузкой | Java, gRPC |
-| [SmartCloud-Desktop-MAUI](https://github.com/Bati4eli/SmartCloud-Desktop-MAUI) | Кроссплатформенный клиент, ранний этап | .NET MAUI, gRPC |
+| [SmartCloud-Desktop-Avalonia](https://github.com/Bati4eli/SmartCloud-Desktop-Avalonia) | Клиент синхронизации для Windows, Linux и macOS | Avalonia, .NET 8, gRPC |
 
-Как собрать и запустить каждую часть, описано в README репозиториев: [backend](https://github.com/Bati4eli/SmartCloud-Backend-apps#readme), [web](https://github.com/Bati4eli/SmartCloud-Frontend#readme), [Android](https://github.com/Bati4eli/SmartCloud-Android#readme).
+Инструкции по сборке и запуску есть в README репозиториев [backend](https://github.com/Bati4eli/SmartCloud-Backend-apps#readme), [web](https://github.com/Bati4eli/SmartCloud-Frontend#readme), [Android](https://github.com/Bati4eli/SmartCloud-Android#readme) и [Avalonia](https://github.com/Bati4eli/SmartCloud-Desktop-Avalonia#readme).
 
 ---
 

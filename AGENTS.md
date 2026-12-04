@@ -16,6 +16,25 @@ shell commands, and other important information, read the current plan
 - приложение: `owner` / `owner`;
 - PostgreSQL: `postgres` / `postgres`.
 
+## 0.1. Стенды
+| Стенд | Адрес | Откуда | Как разворачивается |
+|---|---|---|---|
+| dev | `bati4eli.ru` | рабочая ветка, локальная отладка | `docker compose` из `SmartCloud-Backend-apps/CI-CD-local` |
+| prod | `smart-cloud-bati4eli.ru` | ветка `main` | k3s на VPS: манифесты `SmartCloud-Backend-apps/deploy/k8s-lite`, GitHub Actions `deploy-lite` |
+
+Клиенты собираются под стенд:
+- web — один образ на оба стенда, сервер = `location.origin`; пакет Android-сборки для QR-входа выбирается по домену.
+- Android — flavor `dev` (`applicationId …client.dev`, «SmartCloud Dev») и `prod` (`…client`); обе ставятся рядом.
+  Отладка — `:app:assembleDevDebug`, CI — `:app:assembleProdRelease`.
+- desktop — `SmartCloudStand`: Debug → dev, Release / `dotnet publish` → prod (только сервер по умолчанию).
+
+Правила:
+- Агент проверяет и тестирует только dev-стенд. На prod без явной просьбы пользователя ничего не делать:
+  не деплоить, не менять секреты, не трогать данные.
+- Секреты prod (`smartcloud-secrets` в namespace `smartcloud`) задаёт пользователь сам на сервере, см.
+  `deploy/k8s-lite/README.md`. Токены и ключи у стендов разные (например, Telegram-бот: один токен — один стенд).
+- Новый адрес сервера в коде не хардкодить: брать из стенда сборки (BuildConfig, `location.origin`, `DefaultServerUrl`).
+
 ## 1. Приоритет И Непротиворечивость
 1. Инструкции пользователя в текущей задаче.
 2. Этот `AGENTS.md` (корень workspace).

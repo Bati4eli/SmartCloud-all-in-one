@@ -83,6 +83,8 @@ shell commands, and other important information, read the current plan
   `get_file_info`, вход/refresh), обновить `GrpcCloudApi`/`AuthService` и тесты на `FakeCloud`.
 - Узел «Свой компьютер» (`SmartCloud-Desktop-Avalonia/src/SmartCloud.Node`) поддерживается автоматически: если меняется
   смысл RPC, уже реализованного в узле (см. `NODE_PORTING.md`), в той же задаче обновить узел и его тесты.
+  RPC, ставший в узле «готов», добавить в списки маршрутизации к узлу: web `core/node/node-routing.ts` (`NODE_METHODS`)
+  и Android `service/node/NodeRoutingChannel` (`NODE_METHODS`). Формат кадров канала `node-rpc` одинаков в трёх проектах.
 - В итоговом отчете отдельным пунктом описать совместимость версий и что нужно обновить/пересобрать.
 
 ## 5. Синхронизация UI Между Клиентами

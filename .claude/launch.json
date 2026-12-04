@@ -13,6 +13,21 @@
         "4200"
       ],
       "port": 4200
+    },
+    {
+      "name": "web-node-e2e",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "SmartCloud-Frontend",
+        "start",
+        "--",
+        "--port",
+        "4201",
+        "--proxy-config",
+        "C:/Users/miste/AppData/Local/Temp/claude/63483f2c21f46af4/26d716ee-b42e-4790-aab4-ded07040a59a/scratchpad/node-e2e/proxy.local.json"
+      ],
+      "port": 4201
     }
   ]
 }

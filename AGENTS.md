@@ -81,6 +81,8 @@ shell commands, and other important information, read the current plan
   `dotnet build SmartCloud.Desktop.sln` и `dotnet test`, поправить сломанный код; если меняется смысл RPC, которые
   использует синхронизация (`get_sub_files`, `upload_file`, `download_file`, `rename_file`, `delete_file`, `create_folder`,
   `get_file_info`, вход/refresh), обновить `GrpcCloudApi`/`AuthService` и тесты на `FakeCloud`.
+- Узел «Свой компьютер» (`SmartCloud-Desktop-Avalonia/src/SmartCloud.Node`) поддерживается автоматически: если меняется
+  смысл RPC, уже реализованного в узле (см. `NODE_PORTING.md`), в той же задаче обновить узел и его тесты.
 - В итоговом отчете отдельным пунктом описать совместимость версий и что нужно обновить/пересобрать.
 
 ## 5. Синхронизация UI Между Клиентами

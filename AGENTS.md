@@ -71,9 +71,13 @@ shell commands, and other important information, read the current plan
 - Если меняется контракт взаимодействия (DTO, protobuf/gRPC, API-модели), проверить влияние на все клиенты.
 - При необходимости синхронно обновить backend, android-клиент, web-клиент и desktop-клиент: десктоп поддерживается
   автоматически в той же задаче, без отдельной просьбы пользователя.
-- После изменения `.proto` в backend перегенерировать TS-клиенты: `npm run gen:proto` в `SmartCloud-Frontend`.
-- Android хранит копию proto в `SmartCloud-Android/Common-gRPC/src/main/proto`: после изменения `.proto` в backend скопировать изменённые файлы туда.
-- `SmartCloud-Desktop-Avalonia` читает proto напрямую из backend: после изменения `.proto` в его папке выполнить
+- Источник proto-контракта — backend `SmartCloud-Backend-apps/lib-common-grpc/src/main/proto`. **При любом изменении
+  `.proto` в backend в той же задаче актуализировать proto во всех проектах**, чтобы каждый репозиторий собирался сам,
+  без соседних репозиториев и доступа к backend в CI:
+  - Android: скопировать изменённые файлы в `SmartCloud-Android/Common-gRPC/src/main/proto`;
+  - Desktop: скопировать изменённые файлы в `SmartCloud-Desktop-Avalonia/src/SmartCloud.Grpc/Protos`;
+  - Web: перегенерировать TS-клиенты `npm run gen:proto` в `SmartCloud-Frontend` (сгенерированный `src/app/gen` в git).
+- После обновления proto в десктопе выполнить
   `dotnet build SmartCloud.Desktop.sln` и `dotnet test`, поправить сломанный код; если меняется смысл RPC, которые
   использует синхронизация (`get_sub_files`, `upload_file`, `download_file`, `rename_file`, `delete_file`, `create_folder`,
   `get_file_info`, вход/refresh), обновить `GrpcCloudApi`/`AuthService` и тесты на `FakeCloud`.

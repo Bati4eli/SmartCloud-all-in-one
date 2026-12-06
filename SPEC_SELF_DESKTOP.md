@@ -279,7 +279,9 @@
   - [x] 3.5.8.3 Удаление: `tools` удаляется деинсталлятором вместе с приложением (сборка разработчика — `Uninstall`).
   - [x] 3.5.8.4 Повторная обработка файлов без превью, когда вырос уровень декодеров (`preview_decoder`).
   - [x] 3.5.8.5 Размер HEIC — из EXIF (миниатюра Windows меньше оригинала), ориентация — по кадру.
-  - [ ] 3.5.8.6 Выложить ffmpeg на dev и prod: `scripts/publish-ffmpeg.sh` (делает владелец, ключ релиза).
+  - [x] 3.5.8.6 Выложить ffmpeg на dev и prod: prod — workflow `publish-ffmpeg` desktop-репозитория (запуск при смене
+    `tools/ffmpeg.version` или вручную, секрет `SMARTCLOUD_RELEASE_KEY`), dev — `scripts/publish-ffmpeg.sh dev` с ключом
+    из `CI-CD-local/.env`. Выложен ffmpeg n8.1.4 LGPL (54 МБ).
 - [x] 3.5.9 Проверка превью на реальных mp4, mov и HEIC (фикстуры бэкенда, `NodeRealMediaTests`): все 5 файлов — кодеками
       Windows, размеры оригиналов верные.
 

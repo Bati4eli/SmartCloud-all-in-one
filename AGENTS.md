@@ -35,6 +35,14 @@ shell commands, and other important information, read the current plan
   `deploy/k8s-lite/README.md`. Токены и ключи у стендов разные (например, Telegram-бот: один токен — один стенд).
 - Новый адрес сервера в коде не хардкодить: брать из стенда сборки (BuildConfig, `location.origin`, `DefaultServerUrl`).
 
+### 0.2. Локальная поставка
+
+Из корня workspace запускай `pwsh -NoProfile -File ./Publish.ps1 <dev|prod> [all|backend|web|android|desktop]`.
+`pwsh -NoProfile -File ./Publish.ps1 dev web` собирает и обновляет только web. Без имени компонента запускаются все четыре.
+Добавь `-Plan`, чтобы посмотреть шаги без сборки и публикации. Для `prod` нужна явная просьба пользователя.
+Скрипт читает настройки из локального `PUBLISH.env`. Значения ключей и паролей в вывод не добавляй.
+В консоли и в `%LOCALAPPDATA%/SmartCloud/PublishLogs` есть результат и длительность каждого шага. При ошибке проверь лог и повтори затронутый компонент.
+
 ## 1. Приоритет И Непротиворечивость
 1. Инструкции пользователя в текущей задаче.
 2. Этот `AGENTS.md` (корень workspace).

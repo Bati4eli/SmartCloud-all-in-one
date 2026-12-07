@@ -151,7 +151,7 @@ try {
         if ($shipsToProd -and !$env:DEPLOY_HOST) {
             throw 'Укажи DEPLOY_HOST в PUBLISH.env для доставки на VPS по SSH'
         }
-        if ('web' -in $components -or ($Stand -eq 'dev' -and 'backend' -in $components)) {
+        if ('web' -in $components -or 'backend' -in $components) {
             Get-Command docker -ErrorAction Stop | Out-Null
         }
         if ($shipsToProd -or 'desktop' -in $components) {
@@ -195,8 +195,15 @@ try {
                         Invoke-Tool $compose 'docker' (@('compose', 'up', '-d', '--no-deps', '--no-build', '--wait', '--wait-timeout', '300') + $devServices)
                     }
                 } else {
+                    Invoke-Step 'Сборка образа определения локаций' {
+                        Invoke-Tool $backend 'docker' @('build', '--platform', 'linux/amd64', '--progress', 'plain',
+                            '-f', 'CV-python-module/Dockerfile-location-preview', '-t', 'smartcloud/app-py-location-preview:live', 'CV-python-module')
+                    }
+                    Invoke-Step 'Импорт образа определения локаций в k3s' {
+                        Invoke-Tool $backend $bash @('deploy/k8s-lite/ship.sh', '--import-only', 'smartcloud/app-py-location-preview:live')
+                    }
                     Invoke-Step 'Доставка JAR и проверка rollout в k3s' {
-                        Invoke-Tool $backend $bash (@('deploy/k8s-lite/ship-jars.sh') + $apiServices)
+                        Invoke-Tool $backend $bash (@('deploy/k8s-lite/ship-jars.sh') + $apiServices + '=app-py-location-preview')
                     }
                 }
             }

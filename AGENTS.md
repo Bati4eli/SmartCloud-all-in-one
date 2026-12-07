@@ -39,7 +39,8 @@ shell commands, and other important information, read the current plan
 
 Из корня workspace запускай `pwsh -NoProfile -File ./Publish.ps1 <dev|prod> [all|backend|web|android|desktop]`.
 `pwsh -NoProfile -File ./Publish.ps1 dev web` собирает и обновляет только web. Без имени компонента запускаются все четыре.
-Добавь `-Plan`, чтобы посмотреть шаги без сборки и публикации. Для `prod` нужна явная просьба пользователя.
+Если в просьбе о поставке стенд не указан, выбирай `dev` (`bati4eli.ru`). Выбирай `prod` (`smart-cloud-bati4eli.ru`) только по явной просьбе пользователя.
+Добавь `-Plan`, чтобы посмотреть шаги без сборки и публикации.
 Скрипт читает настройки из локального `PUBLISH.env`. Значения ключей и паролей в вывод не добавляй.
 В консоли и в `%LOCALAPPDATA%/SmartCloud/PublishLogs` есть результат и длительность каждого шага. При ошибке проверь лог и повтори затронутый компонент.
 

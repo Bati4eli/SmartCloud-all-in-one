@@ -4,3 +4,4 @@ SmartCloud-Frontend/
 SmartCloud-Desktop-Avalonia/
 /SmartCloud/
 .idea/
+/PUBLISH.env

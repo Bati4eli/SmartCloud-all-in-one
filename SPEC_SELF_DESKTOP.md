@@ -290,7 +290,10 @@
 - [ ] 3.5.3 ⏱ 1,5 ч · Модели скачиваются при первом включении узла (не в установщике) с проверкой хеша; прогресс в UI.
    - [x] Лица: `faces-buffalo_l.zip` (270 МБ) с сервера стенда как ffmpeg (`desktop-tool`, сверка `.sha256`), повтор
      раз в час, прогресс «загружаем модели лиц N%» в статусе узла (`NodeFaceModels`). Выложено на dev скриптом
-     `scripts/publish-face-models.sh`; prod — workflow `publish-face-models` при смене `tools/faces.version` (пуш в main). *Остаток: jina-clip-v2.*
+     `scripts/publish-face-models.sh`; prod — workflow `publish-face-models` при смене `tools/faces.version` (пуш в main). Запасной источник — Hugging Face по файлу
+     (`immich-app/buffalo_l` детектор и ArcFace, `public-data/insightface` поза; SHA-256 те же, что у моделей бэка).
+     Переключатель «Распознавать лица» в настройках узла (выкл. — без загрузки моделей и нагрузки, фоновый узел
+     перезапускается). *Остаток: jina-clip-v2.*
 - [x] 3.5.4 Обработка в фоне с низким приоритетом и паузой при работе от батареи / игре (полноэкранное приложение).
       *Сделано: свой цикл лиц узла (и в фоновом процессе до входа в Windows), поток BelowNormal, ONNX — половина ядер
       без активного ожидания, пауза на батарее и при полноэкранном приложении (`NodeBackgroundThrottle`, Windows);

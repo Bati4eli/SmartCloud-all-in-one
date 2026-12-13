@@ -167,7 +167,14 @@ try {
         if ('desktop' -in $components) {
             Get-Command dotnet -ErrorAction Stop | Out-Null
             $vpkCommand = if ($env:VPK) { $env:VPK } else { 'vpk' }
-            Get-Command $vpkCommand -ErrorAction Stop | Out-Null
+            $vpkPath = (Get-Command $vpkCommand -ErrorAction Stop).Source
+            # Обновление установленного SmartCloud завершает все процессы из своей папки, в том числе vpk.
+            foreach ($appId in 'SmartCloud', 'SmartCloudDev') {
+                $appDirectory = (Join-Path $env:LOCALAPPDATA $appId) + [IO.Path]::DirectorySeparatorChar
+                if ([IO.Path]::GetFullPath($vpkPath).StartsWith($appDirectory, [StringComparison]::OrdinalIgnoreCase)) {
+                    throw "vpk лежит в папке приложения $appDirectory, и обновление SmartCloud прервёт сборку. Укажи в VPK в PUBLISH.env другой путь, например $HOME\.dotnet\tools\vpk.exe"
+                }
+            }
         }
         if ($signsProdApk) {
             foreach ($name in 'SMARTCLOUD_KEYSTORE_FILE', 'SMARTCLOUD_KEYSTORE_PASSWORD', 'SMARTCLOUD_KEY_ALIAS', 'SMARTCLOUD_KEY_PASSWORD') {

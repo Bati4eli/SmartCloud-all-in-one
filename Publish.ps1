@@ -28,6 +28,9 @@ $devServices = $javaServices + @('app-py-location-preview', 'app-py-face-detecto
 $now = [DateTimeOffset]::UtcNow
 $androidVersionCode = 1000000 + $now.ToUnixTimeSeconds() - 1735689600
 $androidVersionName = $now.ToString("'v'yyyy.MM.dd-HHmmss")
+$desktopVersion = '{0}.{1}.{2}' -f $now.Year, ($now.Month * 100 + $now.Day), (1000000 + [int]$now.ToString('HHmmss'))
+$logs = Join-Path $env:LOCALAPPDATA 'SmartCloud/PublishLogs'
+$versionsPath = Join-Path $logs "versions-$Stand.json"
 
 # Читает пары NAME=value как строки, без выполнения или подстановки переменных.
 function Read-PublishSettings {
@@ -81,10 +84,12 @@ function Invoke-Tool {
 
 # Измеряет каждый шаг, сохраняет его вывод и останавливает задачу при ошибке.
 function Invoke-Step {
-    param([string]$Name, [scriptblock]$Action)
+    param([string]$Name, [scriptblock]$Action, [switch]$Delivers)
 
     Write-Log "  ▶️  $Name"
     if ($Plan) { return }
+    # После начала доставки сбой уже не гарантирует, что на стенде осталась прежняя сборка.
+    if ($Delivers) { $script:deliveringTarget = $target }
     $timer = [Diagnostics.Stopwatch]::StartNew()
     try {
         & $Action
@@ -92,6 +97,42 @@ function Invoke-Step {
     } catch {
         Write-Log ('  ❌ {0} · {1:hh\:mm\:ss\.fff}' -f $Name, $timer.Elapsed)
         throw
+    }
+}
+
+# Версия сборки: у клиентов — номер релиза, у backend и web — дата и хеш коммита.
+function Get-TargetVersion {
+    param([string]$Name)
+
+    if ($Name -eq 'android') { return $androidVersionName }
+    if ($Name -eq 'desktop') { return $desktopVersion }
+    $repository = if ($Name -eq 'backend') { $backend } else { $web }
+    $version = git -C $repository log -1 --date=format:%Y.%m.%d --format=%cd-%h
+    if (git -C $repository status --porcelain) { $version += '+правки' }
+    return $version
+}
+
+# Читает версии последних успешных публикаций на выбранный стенд.
+function Read-PublishedVersions {
+    if (!(Test-Path -LiteralPath $versionsPath -PathType Leaf)) { return @{} }
+    return Get-Content -LiteralPath $versionsPath -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
+}
+
+# Печатает версию каждого приложения и то, обновилось ли оно в этом запуске.
+function Write-Summary {
+    $versions = Read-PublishedVersions
+    Write-Log "`n📋 Итого · $Stand"
+    foreach ($name in 'backend', 'web', 'android', 'desktop') {
+        $version = if ($versions[$name]) { $versions[$name] } else { 'версия неизвестна' }
+        $state = if ($name -in $updatedTargets) {
+            '✅ обновлено'
+        } elseif ($name -eq $deliveringTarget) {
+            $version = $targetVersion
+            '⚠️ сбой при публикации, проверь стенд: могло обновиться частично'
+        } else {
+            '⏸️ осталась предыдущая сборка'
+        }
+        Write-Log ("* {0,-7}`t-`t{1,-25}`t-`t{2}" -f $name, $version, $state)
     }
 }
 
@@ -105,10 +146,11 @@ $previousEnvironment = @{}
 $logWriter = $null
 $mutex = $null
 $lockAcquired = $false
+$updatedTargets = @()
+$deliveringTarget = $null
 $total = [Diagnostics.Stopwatch]::StartNew()
 try {
     if (!$Plan) {
-        $logs = Join-Path $env:LOCALAPPDATA 'SmartCloud/PublishLogs'
         New-Item -ItemType Directory -Force -Path $logs | Out-Null
         $log = Join-Path $logs ("{0}-{1}-{2}-{3}.log" -f $now.ToString('yyyyMMdd-HHmmss-fff'), $Stand, $Component, $PID)
         $logWriter = [IO.StreamWriter]::new($log, $false, $OutputEncoding)
@@ -188,6 +230,7 @@ try {
 
     foreach ($target in $components) {
         Write-Log "`n  📦 $target · $Stand"
+        $targetVersion = Get-TargetVersion $target
         switch ($target) {
             'backend' {
                 Invoke-Step 'Сборка JAR' {
@@ -198,7 +241,7 @@ try {
                     Invoke-Step 'Сборка образов Docker Compose' {
                         Invoke-Tool $compose 'docker' (@('compose', '--progress', 'plain', 'build') + $devServices)
                     }
-                    Invoke-Step 'Обновление backend в Docker Compose' {
+                    Invoke-Step -Delivers 'Обновление backend в Docker Compose' {
                         Invoke-Tool $compose 'docker' (@('compose', 'up', '-d', '--no-deps', '--no-build', '--wait', '--wait-timeout', '300') + $devServices)
                     }
                 } else {
@@ -209,7 +252,7 @@ try {
                     Invoke-Step 'Импорт образа определения локаций в k3s' {
                         Invoke-Tool $backend $bash @('deploy/k8s-lite/ship.sh', '--import-only', 'smartcloud/app-py-location-preview:live')
                     }
-                    Invoke-Step 'Доставка JAR и проверка rollout в k3s' {
+                    Invoke-Step -Delivers 'Доставка JAR и проверка rollout в k3s' {
                         Invoke-Tool $backend $bash (@('deploy/k8s-lite/ship-jars.sh') + $apiServices + '=app-py-location-preview')
                     }
                 }
@@ -219,14 +262,14 @@ try {
                     Invoke-Step 'Сборка web-образа Docker Compose' {
                         Invoke-Tool $compose 'docker' @('compose', '--progress', 'plain', 'build', 'app-cloud-frontend')
                     }
-                    Invoke-Step 'Обновление web в Docker Compose' {
+                    Invoke-Step -Delivers 'Обновление web в Docker Compose' {
                         Invoke-Tool $compose 'docker' @('compose', 'up', '-d', '--no-deps', '--no-build', '--wait', '--wait-timeout', '300', 'app-cloud-frontend')
                     }
                 } else {
                     Invoke-Step 'Сборка HTTPS-образа web' {
                         Invoke-Tool $web 'docker' @('build', '--platform', 'linux/amd64', '--progress', 'plain', '--target', 'https', '-t', 'smartcloud/app-cloud-frontend:live', '.')
                     }
-                    Invoke-Step 'Доставка web-образа и проверка rollout в k3s' {
+                    Invoke-Step -Delivers 'Доставка web-образа и проверка rollout в k3s' {
                         Invoke-Tool $web $bash @('scripts/ship-prod.sh')
                     }
                 }
@@ -239,15 +282,21 @@ try {
                 Invoke-Step "Сборка APK · $variant" {
                     Invoke-Tool $android './gradlew.bat' (@('--console=plain', $assemble) + $version)
                 }
-                Invoke-Step 'Публикация APK в канал обновлений' {
+                Invoke-Step -Delivers 'Публикация APK в канал обновлений' {
                     Invoke-Tool $android './gradlew.bat' (@('--console=plain', $task, '-x', $assemble) + $version)
                 }
             }
             'desktop' {
-                Invoke-Step 'Сборка Velopack и публикация установщика и обновления' {
-                    Invoke-Tool $desktop $bash @('scripts/publish-release.sh', $Stand)
+                Invoke-Step -Delivers 'Сборка Velopack и публикация установщика и обновления' {
+                    Invoke-Tool $desktop $bash @('scripts/publish-release.sh', $Stand, $desktopVersion)
                 }
             }
+        }
+        if (!$Plan) {
+            $versions = Read-PublishedVersions
+            $versions[$target] = $targetVersion
+            $versions | ConvertTo-Json | Set-Content -LiteralPath $versionsPath -Encoding utf8
+            $updatedTargets += $target
         }
     }
     if (!$Plan) { Write-Log ("`n✅ Готово · {0:hh\:mm\:ss\.fff}" -f $total.Elapsed) }
@@ -258,10 +307,12 @@ try {
     foreach ($name in $previousEnvironment.Keys) {
         [Environment]::SetEnvironmentVariable($name, $previousEnvironment[$name], 'Process')
     }
-    if ($lockAcquired) { $mutex.ReleaseMutex() }
-    if ($null -ne $mutex) { $mutex.Dispose() }
-    if ($null -ne $logWriter) {
-        $logWriter.Dispose()
-        Write-Host "📝 Лог · $log"
+    if ($null -ne $logWriter) { Write-Host "📝 Лог · $log" }
+    try {
+        if ($lockAcquired) { Write-Summary }
+    } finally {
+        if ($lockAcquired) { $mutex.ReleaseMutex() }
+        if ($null -ne $mutex) { $mutex.Dispose() }
+        if ($null -ne $logWriter) { $logWriter.Dispose() }
     }
 }

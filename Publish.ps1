@@ -27,8 +27,12 @@ $javaServices = if ($Stand -eq 'dev') { $apiServices + 'app-cloud-media-worker' 
 $devServices = $javaServices + @('app-py-location-preview', 'app-py-face-detector', 'app-py-image-embedder')
 $now = [DateTimeOffset]::UtcNow
 $androidVersionCode = 1000000 + $now.ToUnixTimeSeconds() - 1735689600
-$androidVersionName = $now.ToString("'v'yyyy.MM.dd-HHmmss")
-$desktopVersion = '{0}.{1}.{2}' -f $now.Year, ($now.Month * 100 + $now.Day), (1000000 + [int]$now.ToString('HHmmss'))
+# Единая версия запуска по местному времени компьютера: её показывают все приложения.
+$local = $now.ToLocalTime()
+$buildVersion = $local.ToString('yyyy.MM.dd-HHmmss')
+# Velopack сравнивает номера релизов, поэтому внутренний номер desktop числовой, но из того же момента и местного времени:
+# 2026.12.15-170544 → 2026.1215.1170544. Desktop и «Скачать клиенты» показывают его обратно как $buildVersion.
+$desktopVersion = '{0}.{1}.{2}' -f $local.Year, ($local.Month * 100 + $local.Day), (1000000 + [int]$local.ToString('HHmmss'))
 $logs = Join-Path $env:LOCALAPPDATA 'SmartCloud/PublishLogs'
 $versionsPath = Join-Path $logs "versions-$Stand.json"
 
@@ -100,18 +104,6 @@ function Invoke-Step {
     }
 }
 
-# Версия сборки: у клиентов — номер релиза, у backend и web — дата и хеш коммита.
-function Get-TargetVersion {
-    param([string]$Name)
-
-    if ($Name -eq 'android') { return $androidVersionName }
-    if ($Name -eq 'desktop') { return $desktopVersion }
-    $repository = if ($Name -eq 'backend') { $backend } else { $web }
-    $version = git -C $repository log -1 --date=format:%Y.%m.%d --format=%cd-%h
-    if (git -C $repository status --porcelain) { $version += '+правки' }
-    return $version
-}
-
 # Читает версии последних успешных публикаций на выбранный стенд.
 function Read-PublishedVersions {
     if (!(Test-Path -LiteralPath $versionsPath -PathType Leaf)) { return @{} }
@@ -127,12 +119,12 @@ function Write-Summary {
         $state = if ($name -in $updatedTargets) {
             '✅ обновлено'
         } elseif ($name -eq $deliveringTarget) {
-            $version = $targetVersion
+            $version = $buildVersion
             '⚠️ сбой при публикации, проверь стенд: могло обновиться частично'
         } else {
             '⏸️ осталась предыдущая сборка'
         }
-        Write-Log ("* {0,-7}`t-`t{1,-25}`t-`t{2}" -f $name, $version, $state)
+        Write-Log ("* {0,-7}`t-`t{1,-17}`t-`t{2}" -f $name, $version, $state)
     }
 }
 
@@ -230,7 +222,6 @@ try {
 
     foreach ($target in $components) {
         Write-Log "`n  📦 $target · $Stand"
-        $targetVersion = Get-TargetVersion $target
         switch ($target) {
             'backend' {
                 Invoke-Step 'Сборка JAR' {
@@ -278,7 +269,7 @@ try {
                 $variant = if ($Stand -eq 'dev') { 'DevDebug' } else { 'ProdRelease' }
                 $task = if ($Stand -eq 'dev') { ':app:publishDev' } else { ':app:publishProd' }
                 $assemble = ":app:assemble$variant"
-                $version = @("-PciVersionCode=$androidVersionCode", "-PciVersionName=$androidVersionName")
+                $version = @("-PciVersionCode=$androidVersionCode", "-PciVersionName=$buildVersion")
                 Invoke-Step "Сборка APK · $variant" {
                     Invoke-Tool $android './gradlew.bat' (@('--console=plain', $assemble) + $version)
                 }
@@ -294,7 +285,7 @@ try {
         }
         if (!$Plan) {
             $versions = Read-PublishedVersions
-            $versions[$target] = $targetVersion
+            $versions[$target] = $buildVersion
             $versions | ConvertTo-Json | Set-Content -LiteralPath $versionsPath -Encoding utf8
             $updatedTargets += $target
         }

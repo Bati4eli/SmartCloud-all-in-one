@@ -442,6 +442,92 @@ web и Android.
       места она занимает, как вести себя на бэкенде, как Android (ExoPlayer) играет AVI/MJPEG.
 - [ ] 3.5.15.2 Длительность и дата съёмки для AVI и других видео без них — в узле и на бэкенде.
 
+### 3.5.16 NSFW и текст на фото в узле
+
+Разрыв с бэкендом: узел не хранит NSFW, фильтры «NSFW» дают пустую выборку, секции «nsfw» нет, `set_nsfw`,
+`reset_manual_nsfw`, `get_hidden_sensitive_sub_files_count`, `enrich_media`, `refresh_ai_metadata` отвечают UNIMPLEMENTED.
+Ручные отметки работают всегда; автоопределение (VLM) — **по умолчанию выключено**, включается в настройках десктопа.
+
+**Данные (как бэкенд).** Таблица узла `file_ai_metadata`: `is_nsfw_ai` (0/1), `is_nsfw_manual` (NULL — не вмешивался,
+хранится только при расхождении с AI), `is_nsfw` = `coalesce(is_nsfw_manual, is_nsfw_ai)` (генерируемая), `ai_description`,
+`extracted_text`, `objects`, `processed_at`, `model`. Выдача — как `AlbumsRepo.filterNsfw` / `SharedFilesRepo.NSFW_FILTER` /
+`DuplicateFilesRepo`: лента, счётчики, фасеты, карта, `get_sub_files` (`includeNsfw`), альбомы (системный «nsfw» `-1` только
+при показе, обложки — только не-NSFW), ссылки (`hide_nsfw`), дубликаты; `isNsfw` в `CloudFile`, `ShortMediaInfoDto`,
+`DuplicateFile`; `aiDescription`/`extractedText`/`objects` в `MediaFileInfoDto`.
+
+**Показ NSFW — по сессии, решает сервер.** Флаг `user_session.show_nsfw` ставит `updateNsfwSettings` (PIN) на сервере.
+Узел знает сессию собеседника: `from_session_id` P2P-сигнала заполняет сервер. Сервер отдаёт узлу набор сессий аккаунта
+с показом (`GET /rest/files/node/nsfw-sessions`) и при каждом изменении флага шлёт сессиям аккаунта
+`CLIENT_EVENT_TYPE_NSFW_SESSIONS_UPDATED`; узел перечитывает набор. Нет набора (сервер недоступен) — NSFW скрыт.
+Гость ссылки — только по `hide_nsfw` ссылки.
+
+**Автоопределение (VLM).** Как `ClientAiChat` бэкенда: те же промпты NSFW и ANALYZE (описание, текст на фото, объекты),
+`temperature 0.1`, ответ JSON. Модель — Qwen3-VL-8B-Instruct GGUF через `llama-server` (llama.cpp, сборка Vulkan:
+любая видеокарта), дочерний процесс на `127.0.0.1`, выгружается после 5 минут без работы и на паузе ИИ.
+
+| Вариант | Видеопамять | Файлы | Контекст |
+|---|---|---|---|
+| «8 ГБ» | от 8 ГБ | Q4_K_M (~5 ГБ) + mmproj F16 (~1,2 ГБ) | 8192 |
+| «16 ГБ» | от 16 ГБ | Q8_0 (~8,7 ГБ) + mmproj F16 | 16384 |
+
+- [x] 3.5.16.1 Бэкенд: `GET /files/node/nsfw-sessions` (только действующие сессии), событие
+      `CLIENT_EVENT_TYPE_NSFW_SESSIONS_UPDATED` при смене `show_nsfw`; proto во все проекты. Вышедшая сессия к узлу
+      больше не подключается, отдельного события не нужно.
+- [x] 3.5.16.2 Узел: миграция `file_ai_metadata`, набор сессий с показом, фильтры выдачи, RPC `set_nsfw`,
+      `reset_manual_nsfw` (PIN/пароль — через `nsfw-access` сервера), `get_hidden_sensitive_sub_files_count`; тесты паритета.
+      *Сделано: `NodeAiMetadata`, `NodeNsfwSessions` (набор с сервера; решение кладётся в `NodeNsfwCall` на время вызова,
+      как сессия запроса у бэкенда), `NodeMediaService.Nsfw`, фильтры ленты, карты, папок, альбомов, ссылок, дубликатов;
+      `NodeNsfwTests`. Отличие: карточка «nsfw» узла, как и остальные, считает только обработанные медиа.*
+- [x] 3.5.16.3 Узел: загрузка `llama-server` и модели выбранного варианта (сверка SHA-256, прогресс, докачка), этап
+      «NSFW и текст на фото» в очереди после поиска по смыслу (на 8 ГБ — после выгрузки ONNX-моделей), `enrich_media`,
+      `refresh_ai_metadata` (модель не готова → `FAILED_PRECONDITION VLM_MODELS_NOT_READY`).
+      *Сделано: `Media/Vlm` — `NodeVlmCatalog` (llama.cpp `b13385` win-vulkan-x64 и `Qwen/Qwen3-VL-8B-Instruct-GGUF`,
+      SHA-256 и размеры закреплены; вариант по видеопамяти из реестра), `NodeVlmModels` (`.part` + Range, проверка места,
+      файлы другого варианта удаляются), `NodeLlamaServer` (127.0.0.1, случайный порт, `-ngl 99 --parallel 1`, `/health`,
+      5 мин простоя, Job Object), `NodeVlmClient` (промпты и разбор `ClientAiChat`, 3 попытки), `NodeVlmProcessor`
+      (BIG-превью; с поиском по смыслу — только текст, как бэкенд с эмбеддингами; запись как `updateAiMetadata`);
+      очередь после лиц и поиска, на 8 ГБ видеокарта по очереди; `AppLoad` учитывает llama-server; `NodeVlmTests`.
+      Видео — только по `refresh_ai_metadata`, как Kafka-очередь бэкенда (только IMAGE).*
+- [x] 3.5.16.4 Десктоп: в настройках переключатель «Определять NSFW и текст на фото» (выкл.) и выбор модели 8 / 16 ГБ
+      (подсказка по объёму видеопамяти); включение запускает загрузку с прогрессом, выключение — останавливает обработку,
+      кнопка «Удалить модель» освобождает место. Четвёртый этап на экране обработки.
+      *Сделано: `AppSettings.NodeVlm`/`NodeVlmModel`, `VlmSettingsItem` во вкладке ИИ, `NodeStatus.Vlm` для фонового
+      узла, этап 4 в `SyncViewModel` (виден при включённой функции, «Начнётся после лиц и поиска по смыслу»).*
+- [x] 3.5.16.5 Web и Android: новые RPC узла — в `NODE_METHODS`; `NODE_PORTING.md`.
+      *Сделано: `enrich_media`, `refresh_ai_metadata` в `node-routing.ts` и `NodeRoutingChannel`.*
+
+### 3.5.17 Отдельная отметка каждого вида обработки (бэкенд и узел)
+
+Сейчас у бэкенда нет отметок по видам: поиск по смыслу — «есть строка в `file_embedding`», текст и NSFW — общий
+`file_info.is_in_processing`, лица пересканируются целиком. В узле — разнобой (`exif_info.faces_version`,
+`file_embedding.model`, `file_ai_metadata.model`), а изменённый на диске файл не обрабатывается VLM заново.
+
+**Схема (одинаковая в бэкенде и узле).** Таблица `file_processing` (бэкенд: `PARTITION BY LIST(user_id)`, PK
+`(user_id, file_id)`, каскад с `file_info`; узел: PK `file_id`): для каждого вида — время и версия модели:
+`faces_at`/`faces_version`, `embedding_at`/`embedding_model`, `text_at`/`text_model`, `nsfw_at`/`nsfw_model`.
+`*_at IS NULL` — вид не выполнен; версия отличается от текущей — выполнить заново. Сбой одного вида не трогает остальные.
+
+- [x] 3.5.17.1 Бэкенд: миграция с заполнением по фактам (лица — файлы, прошедшие конвейер; поиск — есть вектор; текст и
+      NSFW — есть `file_ai_metadata.processed_at`), запись отметки в каждом этапе, выборки задач `EMBED_IMAGES`,
+      `ANALYZE_AI`, обработки лиц — по своей отметке; `is_in_processing` остаётся для совместимости. Тесты.
+      *Сделано: миграция `091-create.table.file_processing` (партиции, один `INSERT … SELECT`; версия лиц — из
+      `faces.embedding_model`, иначе `arcface_buffalo_l`; текст и NSFW — `qwen3-vl:8b-instruct-q4_K_M`), партиция нового
+      пользователя и удаление аккаунта; `FileProcessingRepo` (upsert по виду, выборки), `FileProcessingService` (текущие
+      версии: лица — `DaoFace`, поиск — `clients.image-embedder.model`, текст и NSFW — `clients.gemma-vision.model`).
+      Отметки: лица — `AiService.detectFaces`, поиск — `ImageEmbeddingService` (модель из ответа эмбеддера), текст и NSFW —
+      после `updateAiMetadata`. `EMBED_IMAGES` — по `embedding_*`; `ANALYZE_AI` с `isProcessingOnly` — по `faces_*`,
+      `text_*`, `nsfw_*`: в Kafka уходят только невыполненные этапы (`notifyPendingProcessing`); `RESCAN_FACES` — как был.
+      Тесты: `FileProcessingRepoTest` (Testcontainers, в т.ч. заполнение миграции), `AnalyzeAiProcessorTest`,
+      `EmbedImagesProcessorTest`, `AiServiceFacePersistenceTest`, `ImageEmbeddingServiceTest`.*
+- [x] 3.5.17.2 Узел: та же таблица, перенос из старых колонок, очереди лиц, поиска и VLM выбирают по своей отметке;
+      изменённый файл (новый снимок размера и даты) сбрасывает все отметки. Тесты.
+      *Сделано: миграция `file_processing` (перенос: лица — `exif_info.faces_version` актуального EXIF, поиск —
+      `file_embedding` этой версии файла, текст и NSFW — `file_ai_metadata.model` + `processed_at`), `NodeProcessing`,
+      триггеры удаления и сброса при смене `file_info.file_size`/`modified`. Версии — те же строки, что у бэкенда
+      (`NodeFaceRecognizer.Version` = `arcface_buffalo_l`, `ClipEncoder.ModelId`, `NodeVlmCatalog.ModelId` в записи Ollama).
+      VLM пишет и отмечает текст и NSFW раздельно, повтор — только невыполненного вида; результат изменённого за время
+      ответа файла не записывается. Тесты: `NodeProcessingTests`, `NodeVlmTests`.*
+
 ### 3.6 Рекомендации по GPU для VLM
 
 | VRAM | Что включаем | Модель |

@@ -45,6 +45,9 @@ shell commands, and other important information, read the current plan
 Скрипт читает настройки из локального `PUBLISH.env`. Значения ключей и паролей в вывод не добавляй.
 В консоли и в `%LOCALAPPDATA%/SmartCloud/PublishLogs` есть результат и длительность каждого шага. При ошибке проверь лог и повтори затронутый компонент.
 
+### 0.3. Бэклог Задач (DoToDo)
+Общий бэклог для backend, узла и клиентов лежит в корне workspace: открытые и заблокированные задачи — `DO-TODO-backlog.md`, выполненные — `DO-TODO-done.md`, картинки к задачам — `todo-assets/`. Задачу по номеру (`do 1000`) запускает скилл `do-todo` (`.claude/skills/do-todo`).
+
 ## 1. Приоритет И Непротиворечивость
 1. Инструкции пользователя в текущей задаче.
 2. Этот `AGENTS.md` (корень workspace).

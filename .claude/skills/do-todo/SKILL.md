@@ -1,20 +1,23 @@
 ---
 name: do-todo
-description: Execute SmartBerryStorage TODO items from the Android project backlog. Use when the user writes commands like "do 001", "do 090-map-filter", "сделай 003", or asks to start a TODO.
+description: Execute SmartBerryStorage TODO items from the workspace-root backlog (`DO-TODO-backlog.md`). Use when the user writes commands like "do 001", "do 090-map-filter", "сделай 003", or asks to start a TODO.
 ---
 
 # Do TODO
 
 ## Workflow
 
-1. Parse the requested TODO id from the user message. IDs start with three digits and may have numeric or hyphenated suffixes, for example `001.0`, `106.2`, or `090-map-filter`.
-2. Run `python .claude/skills/do-todo/scripts/find_todo.py <workspace-root> <id>` from the workspace root to locate the item in `SmartCloud-Android/DO-TODO-backlog.md`. Do not start a task found only in `DO-TODO-done.md`. Never read or use `README.md` as a TODO source.
+1. Parse the requested TODO id from the user message. IDs start with three or four digits and may have numeric or hyphenated suffixes, for example `001.0`, `106.2`, `090-map-filter`, or `1000`.
+2. Run `python .claude/skills/do-todo/scripts/find_todo.py <workspace-root> <id>` from the workspace root to locate the item in the workspace-root `DO-TODO-backlog.md`. A bare number finds the id with its text suffix (`do 1000` → `1000-edit-location`); an ambiguous number lists candidates. Do not start a task found only in `DO-TODO-done.md`. Never read or use `README.md` as a TODO source.
 3. State the TODO id and its concise human-readable summary at the start of the work so the session is easy to identify.
 4. Read root `AGENTS.md` and local repo `AGENTS.md` files before changing code (they are also imported via `CLAUDE.md`).
 5. Determine affected repositories from the TODO text:
    - `android`: work in `SmartCloud-Android`.
    - `backend`: work in `SmartCloud-Backend-apps`.
+   - `web`: work in `SmartCloud-Frontend`.
+   - `node` / `self_desktop`: work in `SmartCloud-Desktop-Avalonia/src/SmartCloud.Node` (parity with backend, root `AGENTS.md` §4.1).
    - `android&backend`, `back`, or mixed notes: inspect and update both repos when the contract requires it.
+   - Images referenced by a TODO live in the workspace-root `todo-assets/`.
 6. Check `git status --short` separately in every affected repo.
 7. Implement the TODO end to end, keeping changes scoped to that numbered task.
 8. Convert every requirement line and sub-bullet in the TODO into a verification checklist before marking the task complete. Keep the checklist in the working notes and check every item explicitly after implementation; do not treat compilation alone as proof of behavior.
@@ -35,7 +38,7 @@ description: Execute SmartBerryStorage TODO items from the Android project backl
 - Do not renumber unrelated TODO items while executing a task.
 - `DO-TODO-backlog.md` contains open (`[ ]`) and blocked (`[!]`) items. `DO-TODO-done.md` contains only completed (`[x]`) items.
 - Never read, modify, or use `README.md` for TODO work. Add open items only to `DO-TODO-backlog.md`; archive completed items only to `DO-TODO-done.md`.
-- If the TODO changes API/DTO/protobuf/gRPC behavior, inspect both backend and Android client before finalizing.
+- If the TODO changes API/DTO/protobuf/gRPC behavior, inspect backend, node and all clients (root `AGENTS.md` §4) before finalizing.
 - New features must include unit-test coverage; do not archive a feature with untested new behavior unless the exception and replacement verification are documented.
 - Do not archive a TODO only while one of its own requirements is unresolved or task-specific verification fails. Unrelated failures in the shared suite are reported but do not delay archival.
 - If the TODO is ambiguous, first inspect code and existing docs; ask the user only when implementation choice changes behavior or scope materially.

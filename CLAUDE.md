@@ -1,6 +1,7 @@
 # CLAUDE.md (workspace root)
 
-Workspace SmartBerryStorage: четыре независимых git-репозитория.
+Workspace SmartBerryStorage: свой git-репозиторий (правила, `Publish.ps1`, общие документы) и четыре независимых
+git-репозитория:
 - `SmartCloud-Backend-apps` — многомодульный backend (Java + Groovy + Python, Gradle, gRPC, PostgreSQL).
 - `SmartCloud-Android` — Android-клиент на Java, общается с сервером по gRPC.
 - `SmartCloud-Frontend` — web-клиент (Angular + Material 3, PWA), ходит к серверу через gRPC-Web и REST.

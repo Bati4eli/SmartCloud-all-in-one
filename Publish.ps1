@@ -104,6 +104,9 @@ function Invoke-Step {
     }
 }
 
+# Доставка на prod и публикация desktop без Git Bash.
+. (Join-Path $PSScriptRoot 'PublishShip.ps1')
+
 # Читает версии последних успешных публикаций на выбранный стенд.
 function Read-PublishedVersions {
     if (!(Test-Path -LiteralPath $versionsPath -PathType Leaf)) { return @{} }
@@ -132,7 +135,7 @@ $keyName = "SMARTCLOUD_RELEASE_KEY_$($Stand.ToUpperInvariant())"
 $publishSettingsPath = Join-Path $PSScriptRoot 'PUBLISH.env'
 $publishVariables = @(
     'DEPLOY_HOST', 'DEPLOY_USER', 'SMARTCLOUD_KEYSTORE_FILE', 'SMARTCLOUD_KEYSTORE_PASSWORD',
-    'SMARTCLOUD_KEY_ALIAS', 'SMARTCLOUD_KEY_PASSWORD', 'SMARTCLOUD_GIT_BASH', 'VPK'
+    'SMARTCLOUD_KEY_ALIAS', 'SMARTCLOUD_KEY_PASSWORD', 'VPK'
 )
 $previousEnvironment = @{}
 $logWriter = $null
@@ -188,15 +191,12 @@ try {
         if ('web' -in $components -or 'backend' -in $components) {
             Get-Command docker -ErrorAction Stop | Out-Null
         }
-        if ($shipsToProd -or 'desktop' -in $components) {
-            $git = (Get-Command git.exe -ErrorAction Stop).Source
-            $bash = if ($env:SMARTCLOUD_GIT_BASH) { $env:SMARTCLOUD_GIT_BASH } else {
-                Join-Path (Split-Path (Split-Path $git)) 'bin/bash.exe'
-            }
-            if (!(Test-Path -LiteralPath $bash -PathType Leaf)) {
-                throw 'Git Bash не найден. Укажи полный путь к bash.exe в SMARTCLOUD_GIT_BASH в PUBLISH.env'
-            }
-            Set-Variable -Name bash -Value $bash -Scope Script
+        # Доставка на prod идёт через OpenSSH Windows (ssh, scp); Git Bash не нужен.
+        if ($shipsToProd) {
+            Get-Command ssh, scp -ErrorAction Stop | Out-Null
+        }
+        if ('desktop' -in $components) {
+            Get-Command dotnet, curl.exe -ErrorAction Stop | Out-Null
         }
         if ('desktop' -in $components) {
             Get-Command dotnet -ErrorAction Stop | Out-Null
@@ -241,10 +241,10 @@ try {
                             '-f', 'CV-python-module/Dockerfile-location-preview', '-t', 'smartcloud/app-py-location-preview:live', 'CV-python-module')
                     }
                     Invoke-Step 'Импорт образа определения локаций в k3s' {
-                        Invoke-Tool $backend $bash @('deploy/k8s-lite/ship.sh', '--import-only', 'smartcloud/app-py-location-preview:live')
+                        Import-K3sImages @('smartcloud/app-py-location-preview:live')
                     }
                     Invoke-Step -Delivers 'Доставка JAR и проверка rollout в k3s' {
-                        Invoke-Tool $backend $bash (@('deploy/k8s-lite/ship-jars.sh') + $apiServices + '=app-py-location-preview')
+                        Publish-Jars ($apiServices + '=app-py-location-preview')
                     }
                 }
             }
@@ -261,7 +261,7 @@ try {
                         Invoke-Tool $web 'docker' @('build', '--platform', 'linux/amd64', '--progress', 'plain', '--target', 'https', '-t', 'smartcloud/app-cloud-frontend:live', '.')
                     }
                     Invoke-Step -Delivers 'Доставка web-образа и проверка rollout в k3s' {
-                        Invoke-Tool $web $bash @('scripts/ship-prod.sh')
+                        Publish-WebImage
                     }
                 }
             }
@@ -279,7 +279,7 @@ try {
             }
             'desktop' {
                 Invoke-Step -Delivers 'Сборка Velopack и публикация установщика и обновления' {
-                    Invoke-Tool $desktop $bash @('scripts/publish-release.sh', $Stand, $desktopVersion)
+                    Publish-DesktopRelease $Stand $desktopVersion
                 }
             }
         }

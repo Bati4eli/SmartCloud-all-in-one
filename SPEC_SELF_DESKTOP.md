@@ -495,6 +495,18 @@ web и Android.
       узла, этап 4 в `SyncViewModel` (виден при включённой функции, «Начнётся после лиц и поиска по смыслу»).*
 - [x] 3.5.16.5 Web и Android: новые RPC узла — в `NODE_METHODS`; `NODE_PORTING.md`.
       *Сделано: `enrich_media`, `refresh_ai_metadata` в `node-routing.ts` и `NodeRoutingChannel`.*
+- [x] 3.5.16.6 Десктоп и узел: источник модели «Папка на диске» — уже скачанные модели (каталог Ollama или GGUF),
+      проверка годности и простая оценка видеопамяти; файлы используются на месте, качается только llama-server.
+      *Сделано: `NodeGguf` (заголовок и метаданные GGUF без весов), `NodeVlmLocalModels` (кандидаты Ollama
+      `manifests`+`blobs` и `*.gguf`+`mmproj*.gguf` до 2 уровней; читаются только манифесты, блобы из них и `*.gguf`;
+      проверки: magic/версия, архитектура, проектор `clip` с энкодером изображений, размер по манифесту; память =
+      веса + проектор + KV f16 на контекст + 0,5 ГБ, контекст 16384, если влезает, иначе 8192), `NodeVlmModels(local:)`,
+      модель в отметках — имя Ollama или `general.name:квантизация`; `AppSettings.NodeVlmUseFolder/NodeVlmFolder/
+      NodeVlmLocalModel`, `NodeStatus.VlmLocal`, в настройках «Источник модели», «Выбрать папку…» и список с отметкой
+      годности и рекомендацией. Попутно: обрезанный по `max_tokens` ответ спасается без повторов (`finish_reason:
+      length`), выборка как у Ollama (`top_k 20`, `top_p 0.95`, `repeat_penalty 1.1`, `repeat_last_n 64`), llama-server
+      с `-ngl auto --fit on` (подгонка слоёв под свободную видеопамять) и строками журнала об устройстве и ток/с,
+      `NodeActivity.VlmModel` — какая модель работает.*
 
 ### 3.5.17 Отдельная отметка каждого вида обработки (бэкенд и узел)
 

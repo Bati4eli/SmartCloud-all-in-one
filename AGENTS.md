@@ -30,6 +30,9 @@ shell commands, and other important information, read the current plan
 - desktop — `SmartCloudStand`: Debug → dev, Release / `dotnet publish` → prod (только сервер по умолчанию).
 
 Правила:
+- Dev-стенд сам не поднимается (`restart: "no"`): при старте ОС он не должен занимать GPU, пользователь работает с prod-узлом.
+  Перед проверкой на dev агент поднимает контейнеры сам (`docker compose up -d` в `SmartCloud-Backend-apps/CI-CD-local`
+  или `Publish.ps1 dev`), после проверки останавливает их (`docker compose stop` там же), даже если тесты упали.
 - Агент проверяет и тестирует только dev-стенд. На prod без явной просьбы пользователя ничего не делать:
   не деплоить, не менять секреты, не трогать данные.
 - Секреты prod (`smartcloud-secrets` в namespace `smartcloud`) задаёт пользователь сам на сервере, см.

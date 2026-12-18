@@ -15,6 +15,7 @@ shell commands, and other important information, read the current plan
 
 ## 0. Тестовые Учётные Данные
 - приложение: `owner` / `owner`;
+- приложение, тестовый пользователь dev-стенда (хранилище — узел «Свой компьютер»): `testUser` / `testUser`;
 - PostgreSQL: `postgres` / `postgres`.
 
 ## 0.1. Стенды

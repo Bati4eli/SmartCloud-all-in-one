@@ -72,11 +72,25 @@ function Send-Manifests {
     Invoke-Tool $PSScriptRoot 'scp' ($SshOptions + @('-q', '-r', $manifests, "$(Get-DeployTarget):$RemoteDir/k8s-lite"))
 }
 
-# Импорт образов в containerd k3s без registry (аналог ship.sh --import-only).
-function Import-K3sImages {
-    param([string[]]$Images)
+# Проверяет по digest, что в containerd k3s уже лежит ровно этот образ.
+function Test-K3sImage {
+    param([string]$Image)
 
-    $remote = Send-ImageArchive $Images
+    $local = & docker image inspect --format '{{.Id}}' $Image
+    if ($LASTEXITCODE -ne 0) { throw "Образ $Image не найден" }
+    $remote = Get-RemoteOutput ('echo digest=$(k3s ctr -n k8s.io images ls name==docker.io/{0} | awk ''NR>1{{print $3}}'')' -f $Image)
+    return $remote -eq "digest=$local"
+}
+
+# Импорт образа в containerd k3s без registry (аналог ship.sh --import-only). Прежний образ повторно не отправляется.
+function Import-K3sImage {
+    param([string]$Image)
+
+    if (Test-K3sImage $Image) {
+        Write-Log "    ship: $Image не изменился, отправка не нужна"
+        return
+    }
+    $remote = Send-ImageArchive @($Image)
     Invoke-Remote @'
 set -euo pipefail
 trap 'rm -f -- "$1"' EXIT
@@ -85,6 +99,7 @@ gunzip -c "$1" | k3s ctr -n k8s.io images import -
 }
 
 # Доставка jar Java-сервисов, apply манифестов и рестарт (аналог ship-jars.sh).
+# Прежний jar не отправляется, а его сервис не перезапускается, если под запущен позже jar и секрета.
 # Элемент "=deployment" только перезапускает сервис, чей образ уже импортирован.
 function Publish-Jars {
     param([string[]]$Apps)
@@ -100,6 +115,11 @@ function Publish-Jars {
         $deployments += "deployment/$app"
         Write-Log "    ship: $app"
         $jar = Join-Path $backend "$app/build/libs/$app.jar"
+        $hash = (Get-FileHash -LiteralPath $jar -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ((Get-RemoteOutput "echo sha=`$(sha256sum < $remoteDir/jars/$app.jar)") -like "sha=$hash*") {
+            Write-Log '    ship: jar не изменился, отправка не нужна'
+            continue
+        }
         # Загрузка во временный файл и mv: под не увидит наполовину записанный jar.
         $temporary = Get-RemoteOutput "mktemp $remoteDir/jars/.upload-XXXXXXXX"
         try {
@@ -113,7 +133,26 @@ function Publish-Jars {
     Invoke-Remote @'
 set -euo pipefail
 k3s kubectl apply -k /opt/smartcloud/k8s-lite
-k3s kubectl -n smartcloud rollout restart "$@"
+secret_times=$(k3s kubectl -n smartcloud get secret smartcloud-secrets --show-managed-fields \
+  -o jsonpath='{.metadata.creationTimestamp} {.metadata.managedFields[*].time}')
+# Успех, если сервис работает и его под запущен позже последнего изменения jar и секрета.
+is_current() {
+  local app="${1#deployment/}" jar started time
+  jar="/opt/smartcloud/jars/$app.jar"
+  [ -f "$jar" ] || return 1
+  [ "$(k3s kubectl -n smartcloud get "$1" -o jsonpath='{.status.readyReplicas}')" = 1 ] || return 1
+  started=$(k3s kubectl -n smartcloud get pods -l "app=$app" -o jsonpath='{.items[*].status.startTime}')
+  # Ровно один под: во время замены сервис считается устаревшим.
+  [ "$(echo "$started" | wc -w)" = 1 ] || return 1
+  started=$(date -d "$started" +%s) || return 1
+  [ "$started" -gt "$(stat -c %Y "$jar")" ] || return 1
+  for time in $secret_times; do
+    [ "$started" -gt "$(date -d "$time" +%s)" ] || return 1
+  done
+}
+for d in "$@"; do
+  if is_current "$d"; then echo "$d: без изменений, рестарт не нужен"; else k3s kubectl -n smartcloud rollout restart "$d"; fi
+done
 for d in "$@"; do k3s kubectl -n smartcloud rollout status "$d" --timeout=10m; done
 # Остатки прошлой схемы доставки и неиспользуемые образы.
 rm -f /opt/smartcloud/images-*.tar.gz
@@ -123,18 +162,16 @@ k3s crictl rmi --prune >/dev/null 2>&1 || true
 
 # Доставка HTTPS-образа web и ожидание новой версии (аналог scripts/ship-prod.sh).
 function Publish-WebImage {
-    $remote = Send-ImageArchive @('smartcloud/app-cloud-frontend:live')
+    Import-K3sImage 'smartcloud/app-cloud-frontend:live'
     Invoke-Remote @'
 set -euo pipefail
-trap 'rm -f -- "$1"' EXIT
-gunzip -c "$1" | k3s ctr -n k8s.io images import -
 k3s kubectl -n smartcloud rollout restart deployment/app-cloud-frontend
 k3s kubectl -n smartcloud rollout status deployment/app-cloud-frontend --timeout=5m
-'@ @($remote)
+'@
 }
 
-# Сборка установщика desktop (Velopack) и публикация на сервер стенда по ключу релиза (аналог scripts/publish-release.sh).
-function Publish-DesktopRelease {
+# Готовит релиз desktop: временный каталог и команды сборки установщика Velopack (аналог scripts/publish-release.sh).
+function New-DesktopRelease {
     param([string]$Stand, [string]$Version)
 
     if (!$env:SMARTCLOUD_RELEASE_KEY) { throw 'SMARTCLOUD_RELEASE_KEY is required' }
@@ -154,39 +191,46 @@ function Publish-DesktopRelease {
     }
     $out = Join-Path ([IO.Path]::GetTempPath()) ("smartcloud-desktop-{0}" -f [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $out | Out-Null
-    try {
-        $feed = "https://$hostName/rest/files/app-update/desktop/feed"
+    $commands = @(
+        # Прошлая версия из ленты — база для дельта-пакета. Загрузка идёт первой: её ждёт рестарт backend.
+        @{ Directory = $desktop; Executable = $vpk; Arguments = @('download', 'http', '--url', "https://$hostName/rest/files/app-update/desktop/feed",
+            '-o', "$out/releases", '--allowEmptyChannel') }
         # Обычная (не single-file) публикация со средой .NET: Velopack обновляет её дельтами по файлам.
-        Invoke-Tool $desktop 'dotnet' @('publish', 'src/SmartCloud.Desktop/SmartCloud.Desktop.csproj', '-c', 'Release', '-r', 'win-x64',
-            '--self-contained', "-p:SmartCloudStand=$Stand", "-p:Version=$Version", "-p:AssemblyVersion=$binaryVersion",
-            "-p:FileVersion=$binaryVersion", '-p:DebugType=none', '-o', "$out/app")
-        # Прошлая версия из ленты — база для дельта-пакета.
-        Invoke-Tool $desktop $vpk @('download', 'http', '--url', $feed, '-o', "$out/releases", '--allowEmptyChannel')
-        Invoke-Tool $desktop $vpk @('pack', '-u', $packId, '-v', $Version, '-p', "$out/app", '-e', 'SmartCloud.exe', '-o', "$out/releases",
-            '--packTitle', $title, '--packAuthors', 'SmartCloud', '-i', (Join-Path $desktop 'src/SmartCloud.Desktop/Assets/smartcloud.ico'),
-            '--msi', '--instLocation', 'Either', '--instWelcome', (Join-Path $desktop 'scripts/installer-welcome.txt'))
+        @{ Directory = $desktop; Executable = 'dotnet'; Arguments = @('publish', 'src/SmartCloud.Desktop/SmartCloud.Desktop.csproj', '-c', 'Release',
+            '-r', 'win-x64', '--self-contained', "-p:SmartCloudStand=$Stand", "-p:Version=$Version", "-p:AssemblyVersion=$binaryVersion",
+            "-p:FileVersion=$binaryVersion", '-p:DebugType=none', '-o', "$out/app") }
+        @{ Directory = $desktop; Executable = $vpk; Arguments = @('pack', '-u', $packId, '-v', $Version, '-p', "$out/app", '-e', 'SmartCloud.exe',
+            '-o', "$out/releases", '--packTitle', $title, '--packAuthors', 'SmartCloud',
+            '-i', (Join-Path $desktop 'src/SmartCloud.Desktop/Assets/smartcloud.ico'),
+            '--msi', '--instLocation', 'Either', '--instWelcome', (Join-Path $desktop 'scripts/installer-welcome.txt')) }
+    )
+    return @{ Commands = $commands; Out = $out; HostName = $hostName; PackId = $packId; Stand = $Stand; Version = $Version; DisplayVersion = $displayVersion }
+}
 
-        $publish = {
-            param([string]$Kind, [string]$File, [string]$Query)
-            $url = "https://$hostName/rest/files/app-update/publish?kind=$Kind&versionName=$displayVersion$Query"
-            $status = & curl.exe -sS -o "$out/response.txt" -w '%{http_code}' -X POST -H "X-Release-Key: $($env:SMARTCLOUD_RELEASE_KEY)" `
-                -H 'Content-Type: application/octet-stream' --data-binary "@$File" $url
-            if ($status -ne '204') {
-                $body = Get-Content -LiteralPath "$out/response.txt" -Raw -ErrorAction SilentlyContinue
-                throw "publish $Kind $(Split-Path $File -Leaf) failed: HTTP $status $body"
-            }
-            Write-Log "    published $Kind $(Split-Path $File -Leaf)"
+# Публикует собранный релиз desktop на сервер стенда по ключу релиза.
+function Publish-DesktopRelease {
+    param([hashtable]$Release)
+
+    $out, $hostName, $packId = $Release.Out, $Release.HostName, $Release.PackId
+    $Stand, $Version, $displayVersion = $Release.Stand, $Release.Version, $Release.DisplayVersion
+    $publish = {
+        param([string]$Kind, [string]$File, [string]$Query)
+        $url = "https://$hostName/rest/files/app-update/publish?kind=$Kind&versionName=$displayVersion$Query"
+        $status = & curl.exe -sS -o "$out/response.txt" -w '%{http_code}' -X POST -H "X-Release-Key: $($env:SMARTCLOUD_RELEASE_KEY)" `
+            -H 'Content-Type: application/octet-stream' --data-binary "@$File" $url
+        if ($status -ne '204') {
+            $body = Get-Content -LiteralPath "$out/response.txt" -Raw -ErrorAction SilentlyContinue
+            throw "publish $Kind $(Split-Path $File -Leaf) failed: HTTP $status $body"
         }
-        # Сначала пакеты новой версии, индекс последним: клиент не увидит версию, пакетов которой ещё нет.
-        Get-ChildItem -LiteralPath "$out/releases" -Filter "*-$Version-*.nupkg" | ForEach-Object {
-            & $publish 'desktop-feed' $_.FullName "&file=$($_.Name)"
-        }
-        & $publish 'desktop-feed' "$out/releases/releases.win.json" '&file=releases.win.json'
-        # MSI — установка для всех пользователей; сайт отдаёт его под одним именем на обоих стендах.
-        & $publish 'desktop-feed' "$out/releases/$packId-win.msi" '&file=SmartCloud-win.msi'
-        & $publish 'desktop' "$out/releases/$packId-win-Setup.exe" ''
-        Write-Log "    published SmartCloud Desktop $displayVersion ($Version, $Stand) to $hostName"
-    } finally {
-        Remove-Item -LiteralPath $out -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Log "    published $Kind $(Split-Path $File -Leaf)"
     }
+    # Сначала пакеты новой версии, индекс последним: клиент не увидит версию, пакетов которой ещё нет.
+    Get-ChildItem -LiteralPath "$out/releases" -Filter "*-$Version-*.nupkg" | ForEach-Object {
+        & $publish 'desktop-feed' $_.FullName "&file=$($_.Name)"
+    }
+    & $publish 'desktop-feed' "$out/releases/releases.win.json" '&file=releases.win.json'
+    # MSI — установка для всех пользователей; сайт отдаёт его под одним именем на обоих стендах.
+    & $publish 'desktop-feed' "$out/releases/$packId-win.msi" '&file=SmartCloud-win.msi'
+    & $publish 'desktop' "$out/releases/$packId-win-Setup.exe" ''
+    Write-Log "    published SmartCloud Desktop $displayVersion ($Version, $Stand) to $hostName"
 }

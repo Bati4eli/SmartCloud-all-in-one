@@ -104,6 +104,64 @@ function Invoke-Step {
     }
 }
 
+# Запускает сборку в фоне, пока идут другие шаги. Команды выполняются по очереди, вывод печатает Receive-Build.
+function Start-Build {
+    param([string]$Name, [hashtable[]]$Commands)
+
+    if ($Plan) { return }
+    Write-Log "  ⏩ $Name · сборка в фоне"
+    $state = [hashtable]::Synchronized(@{ Done = 0; Error = $null; Elapsed = [TimeSpan]::Zero })
+    $job = Start-ThreadJob -Name $Name -ScriptBlock {
+        $state = $using:state
+        $timer = [Diagnostics.Stopwatch]::StartNew()
+        try {
+            foreach ($command in $using:Commands) {
+                Set-Location -LiteralPath $command.Directory
+                $arguments = $command.Arguments
+                & $command.Executable @arguments 2>&1 | ForEach-Object { "$_" }
+                if ($LASTEXITCODE -ne 0) { throw "$($command.Executable) завершился с кодом $LASTEXITCODE" }
+                $state.Done++
+            }
+        } catch {
+            $state.Error = $_.Exception.Message
+        } finally {
+            $state.Elapsed = $timer.Elapsed
+        }
+    }
+    $script:builds[$Name] = @{ Job = $job; State = $state }
+}
+
+# Ждёт, пока фоновая сборка выполнит первые команды (или закончится с ошибкой — её покажет Receive-Build).
+function Wait-BuildCommand {
+    param([string]$Name, [int]$Count)
+
+    $build = $builds[$Name]
+    while ($build -and $build.State.Done -lt $Count -and $build.Job.State -in 'NotStarted', 'Running') {
+        Start-Sleep -Milliseconds 200
+    }
+}
+
+# Печатает вывод фоновой сборки, дожидается её конца и останавливает публикацию при ошибке.
+function Receive-Build {
+    param([string]$Name)
+
+    $build = $builds[$Name]
+    Receive-Job -Job $build.Job -Wait | ForEach-Object { Write-Log "    $_" }
+    if ($build.State.Error) { throw $build.State.Error }
+    if ($build.Job.State -ne 'Completed') { throw "Сборка $Name прервана" }
+    Write-Log ('    собрано в фоне за {0:hh\:mm\:ss\.fff}' -f $build.State.Elapsed)
+}
+
+# Останавливает незаконченные фоновые сборки вместе с их процессами: сама Stop-Job ждала бы конца команды.
+function Stop-Builds {
+    if ($builds.Values.Where({ $_.Job.State -in 'NotStarted', 'Running' })) {
+        # Только процессы этого запуска: у оболочки пользователя могут быть и другие дочерние.
+        Get-Process | Where-Object { $_.Parent.Id -eq $PID -and $_.ProcessName -ne 'conhost' -and $_.StartTime -ge $now.LocalDateTime } |
+            ForEach-Object { try { $_.Kill($true) } catch { Write-Log "    не удалось остановить фоновый процесс: $($_.Exception.Message)" } }
+    }
+    foreach ($build in $builds.Values) { Remove-Job -Job $build.Job -Force }
+}
+
 # Доставка на prod и публикация desktop без Git Bash.
 . (Join-Path $PSScriptRoot 'PublishShip.ps1')
 
@@ -143,6 +201,8 @@ $mutex = $null
 $lockAcquired = $false
 $updatedTargets = @()
 $deliveringTarget = $null
+$builds = @{}
+$desktopRelease = $null
 $total = [Diagnostics.Stopwatch]::StartNew()
 try {
     if (!$Plan) {
@@ -190,6 +250,9 @@ try {
         }
         if ('web' -in $components -or 'backend' -in $components) {
             Get-Command docker -ErrorAction Stop | Out-Null
+            # Без движка Docker сборка упала бы только после сборки JAR.
+            & docker version --format '{{.Server.Version}}' 2>&1 | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw 'Docker не отвечает: запусти Docker Desktop и повтори' }
         }
         # Доставка на prod идёт через OpenSSH Windows (ssh, scp); Git Bash не нужен.
         if ($shipsToProd) {
@@ -220,14 +283,39 @@ try {
         }
     }
 
+    # Web, Android и desktop собираются одновременно с backend; доставка остаётся по очереди.
+    if ('web' -in $components) {
+        Start-Build 'web' $(if ($Stand -eq 'dev') {
+            @{ Directory = $compose; Executable = 'docker'; Arguments = @('compose', '--progress', 'plain', 'build', 'app-cloud-frontend') }
+        } else {
+            # Без provenance digest зависит только от содержимого: прежний образ не отправляется на сервер повторно.
+            @{ Directory = $web; Executable = 'docker'; Arguments = @('build', '--platform', 'linux/amd64', '--provenance=false',
+                '--progress', 'plain', '--target', 'https', '-t', 'smartcloud/app-cloud-frontend:live', '.') }
+        })
+    }
+    if ('android' -in $components) {
+        $variant = if ($Stand -eq 'dev') { 'DevDebug' } else { 'ProdRelease' }
+        $assemble = ":app:assemble$variant"
+        $androidVersion = @("-PciVersionCode=$androidVersionCode", "-PciVersionName=$buildVersion")
+        Start-Build 'android' @{ Directory = $android; Executable = './gradlew.bat'; Arguments = @('--console=plain', $assemble) + $androidVersion }
+    }
+    # Desktop начинает с загрузки прошлой версии со стенда. Dev-стенд может быть выключен, пока его не поднимут backend и web.
+    $desktopWaitsForStand = $Stand -eq 'dev' -and $Component -eq 'all'
+    if ('desktop' -in $components -and !$Plan) {
+        $desktopRelease = New-DesktopRelease $Stand $desktopVersion
+        if (!$desktopWaitsForStand) { Start-Build 'desktop' $desktopRelease.Commands }
+    }
+
     foreach ($target in $components) {
         Write-Log "`n  📦 $target · $Stand"
         switch ($target) {
             'backend' {
                 Invoke-Step 'Сборка JAR' {
                     $tasks = @($javaServices | ForEach-Object { ":${_}:bootJar" })
-                    Invoke-Tool $backend './gradlew.bat' (@('--no-daemon') + $tasks)
+                    Invoke-Tool $backend './gradlew.bat' (@('--parallel', '--configuration-cache') + $tasks)
                 }
+                # Рестарт backend оборвал бы загрузку прошлой версии desktop.
+                Wait-BuildCommand 'desktop' 1
                 if ($Stand -eq 'dev') {
                     Invoke-Step 'Сборка образов Docker Compose' {
                         Invoke-Tool $compose 'docker' (@('compose', '--progress', 'plain', 'build') + $devServices)
@@ -237,11 +325,11 @@ try {
                     }
                 } else {
                     Invoke-Step 'Сборка образа определения локаций' {
-                        Invoke-Tool $backend 'docker' @('build', '--platform', 'linux/amd64', '--progress', 'plain',
+                        Invoke-Tool $backend 'docker' @('build', '--platform', 'linux/amd64', '--provenance=false', '--progress', 'plain',
                             '-f', 'CV-python-module/Dockerfile-location-preview', '-t', 'smartcloud/app-py-location-preview:live', 'CV-python-module')
                     }
                     Invoke-Step 'Импорт образа определения локаций в k3s' {
-                        Import-K3sImages @('smartcloud/app-py-location-preview:live')
+                        Import-K3sImage 'smartcloud/app-py-location-preview:live'
                     }
                     Invoke-Step -Delivers 'Доставка JAR и проверка rollout в k3s' {
                         Publish-Jars ($apiServices + '=app-py-location-preview')
@@ -251,14 +339,14 @@ try {
             'web' {
                 if ($Stand -eq 'dev') {
                     Invoke-Step 'Сборка web-образа Docker Compose' {
-                        Invoke-Tool $compose 'docker' @('compose', '--progress', 'plain', 'build', 'app-cloud-frontend')
+                        Receive-Build 'web'
                     }
                     Invoke-Step -Delivers 'Обновление web в Docker Compose' {
                         Invoke-Tool $compose 'docker' @('compose', 'up', '-d', '--no-deps', '--no-build', '--wait', '--wait-timeout', '300', 'app-cloud-frontend')
                     }
                 } else {
                     Invoke-Step 'Сборка HTTPS-образа web' {
-                        Invoke-Tool $web 'docker' @('build', '--platform', 'linux/amd64', '--progress', 'plain', '--target', 'https', '-t', 'smartcloud/app-cloud-frontend:live', '.')
+                        Receive-Build 'web'
                     }
                     Invoke-Step -Delivers 'Доставка web-образа и проверка rollout в k3s' {
                         Publish-WebImage
@@ -266,20 +354,21 @@ try {
                 }
             }
             'android' {
-                $variant = if ($Stand -eq 'dev') { 'DevDebug' } else { 'ProdRelease' }
+                if ($desktopWaitsForStand -and !$Plan) { Start-Build 'desktop' $desktopRelease.Commands }
                 $task = if ($Stand -eq 'dev') { ':app:publishDev' } else { ':app:publishProd' }
-                $assemble = ":app:assemble$variant"
-                $version = @("-PciVersionCode=$androidVersionCode", "-PciVersionName=$buildVersion")
                 Invoke-Step "Сборка APK · $variant" {
-                    Invoke-Tool $android './gradlew.bat' (@('--console=plain', $assemble) + $version)
+                    Receive-Build 'android'
                 }
                 Invoke-Step -Delivers 'Публикация APK в канал обновлений' {
-                    Invoke-Tool $android './gradlew.bat' (@('--console=plain', $task, '-x', $assemble) + $version)
+                    Invoke-Tool $android './gradlew.bat' (@('--console=plain', $task, '-x', $assemble) + $androidVersion)
                 }
             }
             'desktop' {
-                Invoke-Step -Delivers 'Сборка Velopack и публикация установщика и обновления' {
-                    Publish-DesktopRelease $Stand $desktopVersion
+                Invoke-Step 'Сборка Velopack' {
+                    Receive-Build 'desktop'
+                }
+                Invoke-Step -Delivers 'Публикация установщика и обновления' {
+                    Publish-DesktopRelease $desktopRelease
                 }
             }
         }
@@ -295,6 +384,9 @@ try {
     Write-Log ("`n❌ $Stand · $Component · {0:hh\:mm\:ss\.fff} · {1}" -f $total.Elapsed, $_.Exception.Message)
     exit 1
 } finally {
+    # При ошибке или Ctrl+C останавливает незаконченные фоновые сборки.
+    Stop-Builds
+    if ($desktopRelease) { Remove-Item -LiteralPath $desktopRelease.Out -Recurse -Force -ErrorAction SilentlyContinue }
     foreach ($name in $previousEnvironment.Keys) {
         [Environment]::SetEnvironmentVariable($name, $previousEnvironment[$name], 'Process')
     }

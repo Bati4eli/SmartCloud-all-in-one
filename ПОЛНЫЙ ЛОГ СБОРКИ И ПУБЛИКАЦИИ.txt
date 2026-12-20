@@ -1,0 +1,550 @@
+PowerShell 7.6.11
+🚀 Публикация · prod · all
+  ▶️  Проверка локальных инструментов и настроек
+  ✅ Проверка локальных инструментов и настроек · 00:00:00.075
+
+  📦 backend · prod
+  ▶️  Сборка JAR
+    To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+    Daemon will be stopped at the end of the build
+    > Task :lib-common:compileJava NO-SOURCE
+    > Task :lib-common:compileGroovy UP-TO-DATE
+    > Task :lib-common:processResources UP-TO-DATE
+    > Task :lib-common:classes UP-TO-DATE
+    > Task :lib-common:jar UP-TO-DATE
+    > Task :lib-common-grpc:protobufDummy UP-TO-DATE
+    > Task :lib-common-grpc:extractIncludeProto UP-TO-DATE
+    > Task :lib-common-grpc:extractProto UP-TO-DATE
+    > Task :lib-common-grpc:generateProto UP-TO-DATE
+    > Task :lib-common-grpc:compileJava UP-TO-DATE
+    > Task :lib-common-grpc:compileGroovy NO-SOURCE
+    > Task :lib-common-grpc:processProtoResources UP-TO-DATE
+    > Task :lib-common-grpc:processResources UP-TO-DATE
+    > Task :lib-common-grpc:classes UP-TO-DATE
+    > Task :lib-common-grpc:jar UP-TO-DATE
+    > Task :lib-cloud-core:compileJava NO-SOURCE
+    > Task :lib-cloud-core:compileGroovy UP-TO-DATE
+    > Task :lib-cloud-core:processResources UP-TO-DATE
+    > Task :lib-cloud-core:classes UP-TO-DATE
+    > Task :lib-cloud-core:jar UP-TO-DATE
+    > Task :lib-cloud-grpc-server:compileJava NO-SOURCE
+    > Task :lib-cloud-grpc-server:compileGroovy UP-TO-DATE
+    > Task :lib-cloud-grpc-server:processResources NO-SOURCE
+    > Task :lib-cloud-grpc-server:classes UP-TO-DATE
+    > Task :lib-cloud-grpc-server:jar UP-TO-DATE
+    > Task :app-cloud-api:compileJava NO-SOURCE
+    > Task :app-cloud-api:compileGroovy UP-TO-DATE
+    > Task :app-cloud-api:processResources UP-TO-DATE
+    > Task :app-cloud-api:classes UP-TO-DATE
+    > Task :app-cloud-api:resolveMainClassName UP-TO-DATE
+    > Task :app-cloud-api:bootJar
+    > Task :app-cloud-file-gateway:compileJava NO-SOURCE
+    WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+    WARNING: sun.misc.Unsafe::objectFieldOffset has been called by lombok.permit.Permit
+    WARNING: Please consider reporting this to the maintainers of class lombok.permit.Permit
+    WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+
+    > Task :app-cloud-file-gateway:compileGroovy
+    C:\MY_PROJECTS\SmartBerryStorage-all-in-one\SmartCloud-Backend-apps\app-cloud-file-gateway\src\main\groovy\ru\bati4eli\mycloud\files\config\RestAuthenticationFilter.java:40: warning: [removal] AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+                            new AntPathRequestMatcher("/files/**"),
+                                ^
+    C:\MY_PROJECTS\SmartBerryStorage-all-in-one\SmartCloud-Backend-apps\app-cloud-file-gateway\src\main\groovy\ru\bati4eli\mycloud\files\config\RestAuthenticationFilter.java:41: warning: [removal] AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+                            new AntPathRequestMatcher("/admin/**")
+                                ^
+    C:\MY_PROJECTS\SmartBerryStorage-all-in-one\SmartCloud-Backend-apps\app-cloud-file-gateway\src\main\groovy\ru\bati4eli\mycloud\files\config\RestAuthenticationFilter.java:43: warning: [removal] AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+                    new NegatedRequestMatcher(new AntPathRequestMatcher("/files/app-update/**"))
+                                                  ^
+    warning: Implicitly compiled files were not subject to annotation processing.
+      Use -implicit to specify a policy for implicit compilation.
+    Note: C:\MY_PROJECTS\SmartBerryStorage-all-in-one\SmartCloud-Backend-apps\app-cloud-file-gateway\src\main\groovy\ru\bati4eli\mycloud\files\utils\ProtoJsonUtils.java uses or overrides a deprecated API.
+    Note: Recompile with -Xlint:deprecation for details.
+    4 warnings
+
+    > Task :app-cloud-file-gateway:processResources UP-TO-DATE
+    > Task :app-cloud-file-gateway:classes
+    > Task :app-cloud-file-gateway:resolveMainClassName UP-TO-DATE
+    > Task :app-cloud-file-gateway:bootJar
+    > Task :app-cloud-realtime-gateway:compileJava NO-SOURCE
+    > Task :app-cloud-realtime-gateway:compileGroovy UP-TO-DATE
+    > Task :app-cloud-realtime-gateway:processResources UP-TO-DATE
+    > Task :app-cloud-realtime-gateway:classes UP-TO-DATE
+    > Task :app-cloud-realtime-gateway:resolveMainClassName UP-TO-DATE
+    > Task :app-cloud-realtime-gateway:bootJar UP-TO-DATE
+
+    [Incubating] Problems report is available at: file:///C:/MY_PROJECTS/SmartBerryStorage-all-in-one/SmartCloud-Backend-apps/build/reports/problems/problems-report.html
+
+    Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+    You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+    For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+    BUILD SUCCESSFUL in 22s
+    27 actionable tasks: 3 executed, 24 up-to-date
+    Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.1/userguide/configuration_cache_enabling.html
+  ✅ Сборка JAR · 00:00:22.654
+  ▶️  Сборка образа определения локаций
+    #0 building with "desktop-linux" instance using docker driver
+
+    #1 [internal] load build definition from Dockerfile-location-preview
+    #1 transferring dockerfile: 764B 0.0s done
+    #1 DONE 0.0s
+
+    #2 [internal] load metadata for docker.io/library/python:3.9
+    #2 DONE 0.4s
+
+    #3 [internal] load .dockerignore
+    #3 transferring context: 2B done
+    #3 DONE 0.0s
+
+    #4 [ 1/15] FROM docker.io/library/python:3.9@sha256:da5aee29682d12a6649f51c8d6f15b87deb3e6c524b923c41d0cb3304d07c913
+    #4 resolve docker.io/library/python:3.9@sha256:da5aee29682d12a6649f51c8d6f15b87deb3e6c524b923c41d0cb3304d07c913 0.0s done
+    #4 DONE 0.0s
+
+    #5 [internal] load build context
+    #5 transferring context: 511B done
+    #5 DONE 0.0s
+
+    #6 [11/15] WORKDIR /app
+    #6 CACHED
+
+    #7 [ 3/15] RUN pip install Flask==2.0.3
+    #7 CACHED
+
+    #8 [ 9/15] RUN pip install geopy==2.2.0
+    #8 CACHED
+
+    #9 [10/15] RUN apt-get update && apt-get install -y     libglib2.0-0     libsm6     libxext6     libxrender1     libgl1     --no-install-recommends &&     rm -rf /var/lib/apt/lists/*
+    #9 CACHED
+
+    #10 [12/15] COPY /app-py-location-preview .
+    #10 CACHED
+
+    #11 [13/15] COPY /common/storage_source.py .
+    #11 CACHED
+
+    #12 [ 6/15] RUN pip install pillow-heif
+    #12 CACHED
+
+    #13 [ 8/15] RUN pip install opencv-python==4.8.1.78
+    #13 CACHED
+
+    #14 [ 7/15] RUN pip install "numpy<2"
+    #14 CACHED
+
+    #15 [ 2/15] RUN pip install --upgrade pip
+    #15 CACHED
+
+    #16 [ 4/15] RUN pip install Werkzeug==2.0.3
+    #16 CACHED
+
+    #17 [ 5/15] RUN pip install pillow
+    #17 CACHED
+
+    #18 [14/15] RUN pip install --no-cache-dir gunicorn==23.0.0
+    #18 CACHED
+
+    #19 exporting to image
+    #19 exporting layers done
+    #19 exporting manifest sha256:afc7ac62fb06466ff648d5480b9cdd981e36f5476614c66d84289cad22b926d3 done
+    #19 exporting config sha256:4733ad521791b27adb466b35a6b63c63a8b989b39f87a28e43cc120b508e86f4 done
+    #19 exporting attestation manifest sha256:1c4f7e360f409000c7741e95cf0244872fd3ea471ce43b24da76c20404ff642b 0.0s done
+    #19 exporting manifest list sha256:53ad69dae09203dffe08873a59a8c75ae051646446be3c5ccf5e546e6be5af7d
+    #19 exporting manifest list sha256:53ad69dae09203dffe08873a59a8c75ae051646446be3c5ccf5e546e6be5af7d 0.0s done
+    #19 naming to docker.io/smartcloud/app-py-location-preview:live done
+    #19 unpacking to docker.io/smartcloud/app-py-location-preview:live 0.0s done
+    #19 DONE 0.2s
+
+    View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/wikmcovq21qunmn0ezgwchlnc
+  ✅ Сборка образа определения локаций · 00:00:01.848
+  ▶️  Импорт образа определения локаций в k3s
+    ship: save smartcloud/app-py-location-preview:live
+    ship: archive 685 MB
+    docker.io/smartcloud/app py location pre    saved
+    application/vnd.oci.image.index.v1+json sha256:53ad69dae09203dffe08873a59a8c75ae051646446be3c5ccf5e546e6be5af7d
+    Importing   elapsed: 8.4 s  total:   0.0 B  (0.0 B/s)
+  ✅ Импорт образа определения локаций в k3s · 00:00:43.988
+  ▶️  Доставка JAR и проверка rollout в k3s
+    ship: app-cloud-api
+    ship: app-cloud-file-gateway
+    ship: app-cloud-realtime-gateway
+    namespace/smartcloud unchanged
+    configmap/frontend-upstreams-7ck942kbfm unchanged
+    configmap/smartcloud-app-env-4fg82mh972 unchanged
+    configmap/smartcloud-host-55b65ckkmb unchanged
+    service/app-cloud-api unchanged
+    service/app-cloud-file-gateway unchanged
+    service/app-cloud-frontend unchanged
+    service/app-cloud-realtime-gateway unchanged
+    service/app-py-location-preview unchanged
+    service/db unchanged
+    service/grpc-web-proxy unchanged
+    service/grpc-web-proxy-files unchanged
+    service/grpc-web-proxy-realtime unchanged
+    service/redis unchanged
+    service/s3-storage unchanged
+    persistentvolumeclaim/processing unchanged
+    persistentvolumeclaim/redis-data unchanged
+    persistentvolumeclaim/s3-data unchanged
+    deployment.apps/app-cloud-api unchanged
+    deployment.apps/app-cloud-file-gateway unchanged
+    deployment.apps/app-cloud-frontend unchanged
+    deployment.apps/app-cloud-realtime-gateway unchanged
+    deployment.apps/app-py-location-preview unchanged
+    deployment.apps/coturn unchanged
+    deployment.apps/grpc-web-proxy unchanged
+    deployment.apps/grpc-web-proxy-files unchanged
+    deployment.apps/grpc-web-proxy-realtime unchanged
+    deployment.apps/redis unchanged
+    deployment.apps/s3-storage unchanged
+    statefulset.apps/db configured
+    cronjob.batch/certbot unchanged
+    deployment.apps/app-cloud-api restarted
+    deployment.apps/app-cloud-file-gateway restarted
+    deployment.apps/app-cloud-realtime-gateway restarted
+    deployment.apps/app-py-location-preview restarted
+    Waiting for deployment "app-cloud-api" rollout to finish: 0 out of 1 new replicas have been updated...
+    Waiting for deployment "app-cloud-api" rollout to finish: 0 out of 1 new replicas have been updated...
+    Waiting for deployment "app-cloud-api" rollout to finish: 0 out of 1 new replicas have been updated...
+    Waiting for deployment "app-cloud-api" rollout to finish: 0 of 1 updated replicas are available...
+    deployment "app-cloud-api" successfully rolled out
+    deployment "app-cloud-file-gateway" successfully rolled out
+    Waiting for deployment "app-cloud-realtime-gateway" rollout to finish: 0 of 1 updated replicas are available...
+    deployment "app-cloud-realtime-gateway" successfully rolled out
+    deployment "app-py-location-preview" successfully rolled out
+  ✅ Доставка JAR и проверка rollout в k3s · 00:01:15.915
+
+  📦 web · prod
+  ▶️  Сборка HTTPS-образа web
+    #0 building with "desktop-linux" instance using docker driver
+
+    #1 [internal] load build definition from Dockerfile
+    #1 transferring dockerfile: 759B done
+    #1 DONE 0.0s
+
+    #2 [internal] load metadata for docker.io/library/nginx:1.31.9-alpine@sha256:90b6bd2aec278b16b98221d64deb1d6d35d164567f507ab0716e6053878315aa
+    #2 ...
+
+    #3 [internal] load metadata for docker.io/library/node:22-bookworm-slim
+    #3 DONE 1.7s
+
+    #2 [internal] load metadata for docker.io/library/nginx:1.31.9-alpine@sha256:90b6bd2aec278b16b98221d64deb1d6d35d164567f507ab0716e6053878315aa
+    #2 DONE 1.8s
+
+    #4 [internal] load .dockerignore
+    #4 transferring context: 247B done
+    #4 DONE 0.0s
+
+    #5 [internal] load build context
+    #5 ...
+
+    #6 [web 1/5] FROM docker.io/library/nginx:1.31.9-alpine@sha256:90b6bd2aec278b16b98221d64deb1d6d35d164567f507ab0716e6053878315aa
+    #6 resolve docker.io/library/nginx:1.31.9-alpine@sha256:90b6bd2aec278b16b98221d64deb1d6d35d164567f507ab0716e6053878315aa 0.1s done
+    #6 DONE 0.1s
+
+    #7 [build 1/8] FROM docker.io/library/node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+    #7 resolve docker.io/library/node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e 0.1s done
+    #7 DONE 0.1s
+
+    #5 [internal] load build context
+    #5 transferring context: 43.78kB 0.9s done
+    #5 DONE 1.0s
+
+    #8 [build 2/8] WORKDIR /app
+    #8 CACHED
+
+    #9 [build 3/8] COPY package.json package-lock.json ./
+    #9 CACHED
+
+    #10 [build 4/8] RUN npm ci
+    #10 CACHED
+
+    #11 [build 5/8] COPY angular.json tsconfig*.json ngsw-config.json ./
+    #11 CACHED
+
+    #12 [build 6/8] COPY src ./src
+    #12 DONE 0.2s
+
+    #13 [build 7/8] COPY public ./public
+    #13 DONE 0.2s
+
+    #14 [build 8/8] RUN npm run build
+    #14 0.687
+    #14 0.687 > mycloud-web@0.0.0 build
+    #14 0.687 > ng build
+    #14 0.687
+    #14 1.545 ❯ Building...
+    #14 12.32 ✔ Building...
+    #14 12.32 Initial chunk files | Names         |  Raw size | Estimated transfer size
+    #14 12.32 chunk-QU6JDZ7O.js   | -             | 313.44 kB |                85.27 kB
+    #14 12.32 chunk-3ONM7TDN.js   | -             | 162.91 kB |                41.43 kB
+    #14 12.32 chunk-7352QLB6.js   | -             |  26.93 kB |                 9.14 kB
+    #14 12.32 styles-GVW7JVVO.css | styles        |  23.54 kB |                 4.00 kB
+    #14 12.32 main-ZJYZRZUW.js    | main          |  14.97 kB |                 4.00 kB
+    #14 12.32 chunk-RXCCHDXM.js   | -             |   5.34 kB |                 1.89 kB
+    #14 12.32 chunk-RLRTSBGF.js   | -             |   4.58 kB |                 1.45 kB
+    #14 12.32 chunk-UZQ44BLD.js   | -             |   1.24 kB |               608 bytes
+    #14 12.32 chunk-EI2WLLND.js   | -             | 935 bytes |               935 bytes
+    #14 12.32 chunk-TQPZRHFO.js   | -             | 931 bytes |               931 bytes
+    #14 12.32 chunk-J5KK2FON.js   | -             | 555 bytes |               555 bytes
+    #14 12.32
+    #14 12.32                     | Initial total | 555.37 kB |               150.21 kB
+    #14 12.32
+    #14 12.32 Lazy chunk files    | Names         |  Raw size | Estimated transfer size
+    #14 12.32 chunk-NXVNLJYI.js   | -             | 212.91 kB |                46.41 kB
+    #14 12.32 chunk-FT42ACHA.js   | -             | 149.55 kB |                37.64 kB
+    #14 12.32 chunk-YXW7VJIT.js   | -             | 110.23 kB |                19.64 kB
+    #14 12.32 chunk-HD3LYGO3.js   | albums        |  96.33 kB |                19.95 kB
+    #14 12.32 chunk-SQTRPCTP.js   | settings      |  72.43 kB |                 9.84 kB
+    #14 12.32 chunk-SKKEJVYT.js   | about         |  67.04 kB |                11.94 kB
+    #14 12.32 chunk-ZLE2MF5E.js   | files         |  62.04 kB |                13.49 kB
+    #14 12.32 chunk-U53VEVLM.js   | -             |  60.51 kB |                12.54 kB
+    #14 12.32 chunk-QAQKGNF4.js   | -             |  55.89 kB |                10.90 kB
+    #14 12.32 chunk-3GMFJ474.js   | -             |  51.14 kB |                11.67 kB
+    #14 12.32 chunk-YK4UMOTS.js   | -             |  45.99 kB |                10.67 kB
+    #14 12.32 chunk-CQRZ3KTR.js   | -             |  45.90 kB |                12.07 kB
+    #14 12.32 chunk-BTX4I5KB.js   | public-share  |  43.22 kB |                12.04 kB
+    #14 12.32 chunk-PUONGXCL.js   | -             |  38.52 kB |                 5.13 kB
+    #14 12.32 chunk-U4DTM4H2.js   | admin-layout  |  31.07 kB |                 6.93 kB
+    #14 12.32 ...and 49 more lazy chunks files. Use "--verbose" to show all the files.
+    #14 12.32
+    #14 12.32 Application bundle generation complete. [10.776 seconds] - 2026-12-20T10:24:09.560Z
+    #14 12.32
+    #14 12.32 ▲ [WARNING] Module 'qrcode-generator' used by 'src/app/core/share/share-qr.ts' is not ESM
+    #14 12.32
+    #14 12.32   CommonJS or AMD dependencies can cause optimization bailouts.
+    #14 12.32   For more information see: https://angular.dev/tools/cli/build#configuring-commonjs-dependencies
+    #14 12.32
+    #14 12.32
+    #14 12.33 Output location: /app/dist/mycloud-web
+    #14 12.33
+    #14 DONE 12.9s
+
+    #15 [web 2/5] COPY nginx.conf /etc/nginx/conf.d/upstreams.conf
+    #15 CACHED
+
+    #16 [web 3/5] COPY nginx-routes.conf /etc/nginx/snippets/routes.conf
+    #16 CACHED
+
+    #17 [web 4/5] COPY security-headers.conf /etc/nginx/snippets/security-headers.conf
+    #17 CACHED
+
+    #18 [web 5/5] COPY --from=build /app/dist/mycloud-web/browser/ /usr/share/nginx/html/
+    #18 DONE 0.1s
+
+    #19 [https 1/1] COPY nginx-tls.conf /etc/nginx/conf.d/default.conf
+    #19 DONE 0.1s
+
+    #20 exporting to image
+    #20 exporting layers
+    #20 exporting layers 0.4s done
+    #20 exporting manifest sha256:3166b0f7c5d34f024e840eda2a9bc3e1c2e898f25491e2209b762ba066c60954 0.0s done
+    #20 exporting config sha256:74071afb6a38d12e70cd161a8845d8bfbaf728d32a7c729c4c67e052ce49671f 0.0s done
+    #20 exporting attestation manifest sha256:cd991529f8f3cfc0038015e966c8d165f62fbcf3e144ab966c9831c723ac0d3a 0.0s done
+    #20 exporting manifest list sha256:9f7827d0609f6e435a22c73ab7c046127c22c2995185564220f7ea558c826a5d
+    #20 exporting manifest list sha256:9f7827d0609f6e435a22c73ab7c046127c22c2995185564220f7ea558c826a5d 0.1s done
+    #20 naming to docker.io/smartcloud/app-cloud-frontend:live done
+    #20 unpacking to docker.io/smartcloud/app-cloud-frontend:live 0.1s done
+    #20 DONE 0.8s
+
+    View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/929og7dtjuch7e7pdici09r32
+  ✅ Сборка HTTPS-образа web · 00:00:18.024
+  ▶️  Доставка web-образа и проверка rollout в k3s
+    ship: save smartcloud/app-cloud-frontend:live
+    ship: archive 34 MB
+    docker.io/smartcloud/app cloud frontend:    saved
+    application/vnd.oci.image.index.v1+json sha256:9f7827d0609f6e435a22c73ab7c046127c22c2995185564220f7ea558c826a5d
+    Importing   elapsed: 0.6 s  total:   0.0 B  (0.0 B/s)
+    deployment.apps/app-cloud-frontend restarted
+    Waiting for deployment "app-cloud-frontend" rollout to finish: 0 out of 1 new replicas have been updated...
+    Waiting for deployment "app-cloud-frontend" rollout to finish: 0 out of 1 new replicas have been updated...
+    Waiting for deployment "app-cloud-frontend" rollout to finish: 0 out of 1 new replicas have been updated...
+    Waiting for deployment "app-cloud-frontend" rollout to finish: 0 of 1 updated replicas are available...
+    deployment "app-cloud-frontend" successfully rolled out
+  ✅ Доставка web-образа и проверка rollout в k3s · 00:00:16.821
+
+  📦 android · prod
+  ▶️  Сборка APK · ProdRelease
+    WARNING: A restricted method in java.lang.System has been called
+    WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/C:/Users/miste/.gradle/wrapper/dists/gradle-8.13-bin/5xuhj0ry160q40clulazy9h7d/gradle-8.13/lib/native-platform-0.22-milestone-28.jar)
+    WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+    WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+    Starting a Gradle Daemon (subsequent builds will be faster)
+    Daemon JVM discovery is an incubating feature.
+    > Task :Common-gRPC:protobufDummy UP-TO-DATE
+    > Task :Common-gRPC:extractIncludeProto UP-TO-DATE
+    > Task :Common-gRPC:extractProto UP-TO-DATE
+    > Task :Common-gRPC:generateProto UP-TO-DATE
+    > Task :Common-gRPC:compileJava UP-TO-DATE
+    > Task :Common-gRPC:processResources UP-TO-DATE
+    > Task :Common-gRPC:classes UP-TO-DATE
+    > Task :Common-gRPC:jar UP-TO-DATE
+    > Task :app:preBuild UP-TO-DATE
+    > Task :app:preProdReleaseBuild UP-TO-DATE
+    > Task :app:mergeProdReleaseJniLibFolders UP-TO-DATE
+    > Task :app:mergeProdReleaseNativeLibs UP-TO-DATE
+    > Task :app:stripProdReleaseDebugSymbols UP-TO-DATE
+    > Task :app:extractProdReleaseNativeSymbolTables UP-TO-DATE
+    > Task :app:mergeProdReleaseNativeDebugMetadata NO-SOURCE
+    > Task :app:checkProdReleaseDuplicateClasses UP-TO-DATE
+    > Task :app:dataBindingMergeDependencyArtifactsProdRelease UP-TO-DATE
+    > Task :app:generateProdReleaseResValues UP-TO-DATE
+    > Task :app:generateProdReleaseResources UP-TO-DATE
+    > Task :app:mergeProdReleaseResources UP-TO-DATE
+    > Task :app:packageProdReleaseResources UP-TO-DATE
+    > Task :app:parseProdReleaseLocalResources UP-TO-DATE
+    > Task :app:dataBindingGenBaseClassesProdRelease UP-TO-DATE
+    > Task :app:generateProdReleaseBuildConfig
+    > Task :app:javaPreCompileProdRelease UP-TO-DATE
+    > Task :app:checkProdReleaseAarMetadata UP-TO-DATE
+    > Task :app:mapProdReleaseSourceSetPaths UP-TO-DATE
+    > Task :app:createProdReleaseCompatibleScreenManifests
+    > Task :app:extractDeepLinksProdRelease UP-TO-DATE
+    > Task :app:processProdReleaseMainManifest
+    > Task :app:processProdReleaseManifest
+    > Task :app:desugarProdReleaseFileDependencies UP-TO-DATE
+    > Task :app:mergeProdReleaseStartupProfile UP-TO-DATE
+    > Task :app:mergeExtDexProdRelease UP-TO-DATE
+    > Task :app:mergeProdReleaseArtProfile UP-TO-DATE
+    > Task :app:mergeProdReleaseShaders UP-TO-DATE
+    > Task :app:compileProdReleaseShaders NO-SOURCE
+    > Task :app:generateProdReleaseAssets UP-TO-DATE
+    > Task :app:mergeProdReleaseAssets UP-TO-DATE
+    > Task :app:compressProdReleaseAssets UP-TO-DATE
+    > Task :app:extractProdReleaseVersionControlInfo UP-TO-DATE
+    > Task :app:extractProguardFiles UP-TO-DATE
+    > Task :app:collectProdReleaseDependencies UP-TO-DATE
+    > Task :app:sdkProdReleaseDependencyData UP-TO-DATE
+    > Task :app:validateSigningProdRelease UP-TO-DATE
+    > Task :app:writeProdReleaseAppMetadata UP-TO-DATE
+    > Task :app:writeProdReleaseSigningConfigVersions UP-TO-DATE
+    > Task :app:processProdReleaseManifestForPackage
+    > Task :app:processProdReleaseResources
+
+    > Task :app:compileProdReleaseJavaWithJavac
+    C:\MY_PROJECTS\SmartBerryStorage-all-in-one\SmartCloud-Android\app\src\main\java\ru\bati4eli\smartcloud\android\client\activity\mediaViewer\MediaPagerAdapter.java:29: warning: Not generating setter for this field: Setters cannot be generated for final fields.
+        private final ActivityCallBacks visibilityListener;
+                                        ^
+    Note: Some input files use or override a deprecated API.
+    Note: Recompile with -Xlint:deprecation for details.
+    Note: Some input files use unchecked or unsafe operations.
+    Note: Recompile with -Xlint:unchecked for details.
+    1 warning
+
+    > Task :app:dexBuilderProdRelease
+    > Task :app:mergeProdReleaseGlobalSynthetics UP-TO-DATE
+    > Task :app:generateProdReleaseLintVitalReportModel
+    > Task :app:processProdReleaseJavaRes UP-TO-DATE
+    > Task :app:mergeProdReleaseJavaResource UP-TO-DATE
+    > Task :app:optimizeProdReleaseResources
+    > Task :app:mergeDexProdRelease
+    > Task :app:compileProdReleaseArtProfile
+    > Task :app:lintVitalAnalyzeProdRelease
+    > Task :app:lintVitalReportProdRelease UP-TO-DATE
+    > Task :app:lintVitalProdRelease
+    > Task :app:packageProdRelease
+    > Task :app:createProdReleaseApkListingFileRedirect
+    > Task :app:assembleProdRelease
+
+    Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+    You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+    For more on this, please refer to https://docs.gradle.org/8.13/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+    BUILD SUCCESSFUL in 51s
+    56 actionable tasks: 16 executed, 40 up-to-date
+  ✅ Сборка APK · ProdRelease · 00:00:51.510
+  ▶️  Публикация APK в канал обновлений
+    WARNING: A restricted method in java.lang.System has been called
+    WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/C:/Users/miste/.gradle/wrapper/dists/gradle-8.13-bin/5xuhj0ry160q40clulazy9h7d/gradle-8.13/lib/native-platform-0.22-milestone-28.jar)
+    WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+    WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+
+    > Task :app:publishProd
+    Published app-prod-release.apk 2026.12.20-132128 (63072488) to smart-cloud-bati4eli.ru
+
+    Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+    You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+    For more on this, please refer to https://docs.gradle.org/8.13/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+    BUILD SUCCESSFUL in 15s
+    1 actionable task: 1 executed
+  ✅ Публикация APK в канал обновлений · 00:00:15.404
+
+  📦 desktop · prod
+  ▶️  Сборка Velopack и публикация установщика и обновления
+      Определение проектов для восстановления...
+      Восстановлен C:\MY_PROJECTS\SmartBerryStorage-all-in-one\SmartCloud-Desktop-Avalonia\src\SmartCloud.Node.Media\SmartCloud.Node.Media.csproj (за 286 мс).
+      Восстановлен C:\MY_PROJECTS\SmartBerryStorage-all-in-one\SmartCloud-Desktop-Avalonia\src\SmartCloud.Grpc\SmartCloud.Grpc.csproj (за 286 мс).
+      Восстановлен C:\MY_PROJECTS\SmartBerryStorage-all-in-one\SmartCloud-Desktop-Avalonia\src\SmartCloud.Sync.Core\SmartCloud.Sync.Core.csproj (за 286 мс).
+      Восстановлен C:\MY_PROJECTS\SmartBerryStorage-all-in-one\SmartCloud-Desktop-Avalonia\src\SmartCloud.Node\SmartCloud.Node.csproj (за 323 мс).
+      Восстановлен C:\MY_PROJECTS\SmartBerryStorage-all-in-one\SmartCloud-Desktop-Avalonia\src\SmartCloud.Desktop\SmartCloud.Desktop.csproj (за 325 мс).
+      SmartCloud.Node.Media -> C:\MY_PROJECTS\SmartBerryStorage-all-in-one\SmartCloud-Desktop-Avalonia\src\SmartCloud.Node.Media\bin\Release\net8.0\SmartCloud.Node.Media.dll
+      SmartCloud.Grpc -> C:\MY_PROJECTS\SmartBerryStorage-all-in-one\SmartCloud-Desktop-Avalonia\src\SmartCloud.Grpc\bin\Release\net8.0\SmartCloud.Grpc.dll
+    C:\Program Files\dotnet\sdk\8.0.428\Sdks\Microsoft.NET.Sdk\targets\Microsoft.NET.Sdk.targets(284,5): warning NETSDK1206: обнаружены идентификаторы среды выполнения, зависящие от версии или дистрибутива: alpine-arm, alpine-arm64, alpine-x64. Затронутые библиотеки: SQLitePCLRaw.lib.e_sqlite3. В .NET 8.0 и более поздних версиях ресурсы для идентификаторов среды выполнения, зависящих от версии и дистрибутива, по умолчанию не будут обнаруживаться. Дополнительные сведения см. на странице https://aka.ms/dotnet/rid-usage. [C:\MY_PROJECTS\SmartBerryStorage-all-in-one\SmartCloud-Desktop-Avalonia\src\SmartCloud.Sync.Core\SmartCloud.Sync.Core.csproj]
+      SmartCloud.Sync.Core -> C:\MY_PROJECTS\SmartBerryStorage-all-in-one\SmartCloud-Desktop-Avalonia\src\SmartCloud.Sync.Core\bin\Release\net8.0\SmartCloud.Sync.Core.dll
+    C:\Program Files\dotnet\sdk\8.0.428\Sdks\Microsoft.NET.Sdk\targets\Microsoft.NET.Sdk.targets(284,5): warning NETSDK1206: обнаружены идентификаторы среды выполнения, зависящие от версии или дистрибутива: alpine-arm, alpine-arm64, alpine-x64. Затронутые библиотеки: SQLitePCLRaw.lib.e_sqlite3. В .NET 8.0 и более поздних версиях ресурсы для идентификаторов среды выполнения, зависящих от версии и дистрибутива, по умолчанию не будут обнаруживаться. Дополнительные сведения см. на странице https://aka.ms/dotnet/rid-usage. [C:\MY_PROJECTS\SmartBerryStorage-all-in-one\SmartCloud-Desktop-Avalonia\src\SmartCloud.Node\SmartCloud.Node.csproj]
+      SmartCloud.Node -> C:\MY_PROJECTS\SmartBerryStorage-all-in-one\SmartCloud-Desktop-Avalonia\src\SmartCloud.Node\bin\Release\net8.0\SmartCloud.Node.dll
+      SmartCloud.Desktop -> C:\MY_PROJECTS\SmartBerryStorage-all-in-one\SmartCloud-Desktop-Avalonia\src\SmartCloud.Desktop\bin\Release\net8.0\win-x64\SmartCloud.dll
+      SmartCloud.Desktop -> C:\Users\miste\AppData\Local\Temp\smartcloud-desktop-5714e9f178ca4d07a8253b9d0468cb61\app\
+
+    Доступны обновления рабочей нагрузки. Для получения дополнительных сведений запустите `dotnet workload list`.
+    [13:25:55 INF] Velopack CLI 1.2.161, for distributing applications.
+    [13:25:57 INF] Fetching releases for channel win...
+    [13:25:57 INF] Downloading release file 'releases.win.json' from 'https://smart-cloud-bati4eli.ru/rest/files/app-update/desktop/feed/releases.win.json?arch=x64&os=win&rid=win-x64'.
+    [13:25:57 INF] Found 3 release(s) in remote file
+    [13:25:57 INF] Downloading SmartCloud-2026.1219.1230827-full.nupkg...
+    [13:25:57 INF] Downloading 'SmartCloud-2026.1219.1230827-full.nupkg' from 'https://smart-cloud-bati4eli.ru/rest/files/app-update/desktop/feed/SmartCloud-2026.1219.1230827-full.nupkg'.
+    [13:25:59 INF] Verifying checksum...
+    [13:26:00 INF] Finished.
+    [13:26:00 INF] Velopack CLI 1.2.161, for distributing applications.
+    [13:26:01 INF] Beginning to package Velopack release 2026.1220.1132128.
+    [13:26:01 INF] Releases Directory: C:\Users\miste\AppData\Local\Temp\smartcloud-desktop-5714e9f178ca4d07a8253b9d0468cb61\releases
+    [13:26:01 INF] Starting: Pre-process steps
+    [13:26:02 INF] Verified VelopackApp.Run() in 'System.Void SmartCloud.Desktop.Program::Main(System.String)'.
+    [13:26:03 INF] Shortcuts: Desktop,StartMenuRoot
+    [13:26:03 WRN] No architecture specified with --runtime, defaulting to x86. If this was not intended please specify via the --runtime parameter
+    [13:26:03 WRN] No architecture specified with --runtime, defaulting to x86. If this was not intended please specify via the --runtime parameter
+    [13:26:04 INF] Complete: Pre-process steps
+    [13:26:04 INF] Starting: Code-sign application
+    [13:26:04 WRN] No signing parameters provided, 261 file(s) will not be signed.
+    [13:26:04 INF] Complete: Code-sign application
+    [13:26:04 INF] Starting: Building portable package
+    [13:26:04 INF] Starting: Building release 2026.1220.1132128
+    [13:26:16 INF] Complete: Building release 2026.1220.1132128
+    [13:26:16 INF] Starting: Building setup package
+    [13:26:16 INF] Starting: Building delta 2026.1219.1230827 -> 2026.1220.1132128
+    [13:26:16 INF] Complete: Building portable package
+    [13:26:16 INF] Creating delta for 2026.1219.1230827 -> 2026.1220.1132128 with 8 parallel threads.
+    [13:26:16 INF] Setup bundle created 'SmartCloud-win-Setup.exe'.
+    [13:26:17 INF] Configuring WiX in x64 mode
+    [13:26:17 INF] Compiling WiX Template
+    [13:26:19 INF] Delta processed 0267 files. 0009 patched, 0258 unchanged, 0000 new, 0000 removed
+    [13:26:20 INF] Complete: Building delta 2026.1219.1230827 -> 2026.1220.1132128
+    [13:27:06 INF] MSI created 'SmartCloud-win.msi'.
+    [13:27:06 WRN] No signing parameters provided, 2 file(s) will not be signed.
+    [13:27:06 INF] Complete: Building setup package
+    [13:27:06 INF] Starting: Post-process steps
+    [13:27:06 INF] Complete: Post-process steps
+    [13:27:06 INF] Finished in 00:01:05.4966672.
+    published desktop-feed SmartCloud-2026.1220.1132128-delta.nupkg
+    published desktop-feed SmartCloud-2026.1220.1132128-full.nupkg
+    published desktop-feed releases.win.json
+    published desktop-feed SmartCloud-win.msi
+    published desktop SmartCloud-win-Setup.exe
+    published SmartCloud Desktop 2026.12.20-132128 (2026.1220.1132128, prod) to smart-cloud-bati4eli.ru
+  ✅ Сборка Velopack и публикация установщика и обновления · 00:01:48.338
+
+✅ Готово · 00:05:55.253
+📝 Лог · C:\Users\miste\AppData\Local\SmartCloud\PublishLogs\20261220-102128-253-prod-all-1036.log
+
+📋 Итого · prod
+* backend       -       2026.12.20-132128       -       ✅ обновлено
+* web           -       2026.12.20-132128       -       ✅ обновлено
+* android       -       2026.12.20-132128       -       ✅ обновлено
+* desktop       -       2026.12.20-132128       -       ✅ обновлено

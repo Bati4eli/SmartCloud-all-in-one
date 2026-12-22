@@ -14,8 +14,7 @@ shell commands, and other important information, read the current plan
 Документ задает правила работы AI-агента на уровне общей папки.
 
 ## 0. Тестовые Учётные Данные
-- приложение: `owner` / `owner`;
-- приложение, тестовый пользователь dev-стенда (хранилище — узел «Свой компьютер»): `testUser` / `testUser`;
+- приложение, dev-стенд (хранилище — узел «Свой компьютер»): `testUser` / `testUser`;
 - PostgreSQL: `postgres` / `postgres`.
 
 ## 0.1. Стенды

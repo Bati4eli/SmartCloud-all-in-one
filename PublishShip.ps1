@@ -132,6 +132,7 @@ function Publish-Jars {
     }
     Invoke-Remote @'
 set -euo pipefail
+bash /opt/smartcloud/k8s-lite/check-host.sh
 k3s kubectl apply -k /opt/smartcloud/k8s-lite
 secret_times=$(k3s kubectl -n smartcloud get secret smartcloud-secrets --show-managed-fields \
   -o jsonpath='{.metadata.creationTimestamp} {.metadata.managedFields[*].time}')
@@ -177,7 +178,7 @@ function New-DesktopRelease {
     if (!$env:SMARTCLOUD_RELEASE_KEY) { throw 'SMARTCLOUD_RELEASE_KEY is required' }
     if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "version must be SemVer like 2026.1205.7, got: $Version" }
     # Отдельный id у dev: dev- и prod-сборки ставятся рядом, как flavor-ы Android.
-    $hostName, $packId, $title = if ($Stand -eq 'prod') { 'smart-cloud-bati4eli.ru', 'SmartCloud', 'SmartCloud' } else { 'bati4eli.ru', 'SmartCloudDev', 'SmartCloud Dev' }
+    $hostName, $packId, $title = if ($Stand -eq 'prod') { 'app-smart-cloud.ru', 'SmartCloud', 'SmartCloud' } else { 'bati4eli.ru', 'SmartCloudDev', 'SmartCloud Dev' }
     $vpk = if ($env:VPK) { $env:VPK } else { 'vpk' }
     if (!(Get-Command $vpk -ErrorAction SilentlyContinue)) { throw 'vpk not found: dotnet tool install -g vpk --version 1.2.161' }
 

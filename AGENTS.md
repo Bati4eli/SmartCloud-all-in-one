@@ -21,7 +21,7 @@ shell commands, and other important information, read the current plan
 | Стенд | Адрес | Откуда | Как разворачивается |
 |---|---|---|---|
 | dev | `bati4eli.ru` | рабочая ветка, локальная отладка | `docker compose` из `SmartCloud-Backend-apps/CI-CD-local` |
-| prod | `smart-cloud-bati4eli.ru` | ветка `main` | k3s на VPS: манифесты `SmartCloud-Backend-apps/deploy/k8s-lite`, GitHub Actions `deploy-lite` |
+| prod | `app-smart-cloud.ru` | ветка `main` | k3s на VPS: манифесты `SmartCloud-Backend-apps/deploy/k8s-lite`, GitHub Actions `deploy-lite` |
 
 Клиенты собираются под стенд:
 - web — один образ на оба стенда, сервер = `location.origin`; пакет Android-сборки для QR-входа выбирается по домену.
@@ -43,7 +43,7 @@ shell commands, and other important information, read the current plan
 
 Из корня workspace запускай `pwsh -NoProfile -File ./Publish.ps1 <dev|prod> [all|backend|web|android|desktop]`.
 `pwsh -NoProfile -File ./Publish.ps1 dev web` собирает и обновляет только web. Без имени компонента запускаются все четыре.
-Если в просьбе о поставке стенд не указан, выбирай `dev` (`bati4eli.ru`). Выбирай `prod` (`smart-cloud-bati4eli.ru`) только по явной просьбе пользователя.
+Если в просьбе о поставке стенд не указан, выбирай `dev` (`bati4eli.ru`). Выбирай `prod` (`app-smart-cloud.ru`) только по явной просьбе пользователя.
 Добавь `-Plan`, чтобы посмотреть шаги без сборки и публикации.
 Web, Android и desktop собираются в фоне одновременно с backend, а доставка идёт по очереди. На prod не изменившиеся образы и jar повторно не отправляются, а Java-сервис перезапускается, только если изменились его jar, манифест или секрет `smartcloud-secrets`.
 Скрипт читает настройки из локального `PUBLISH.env`. Значения ключей и паролей в вывод не добавляй.

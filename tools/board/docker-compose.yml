@@ -1,0 +1,21 @@
+# Доска задач Vikunja. Доступна только с этого ПК: http://localhost:3456
+name: smartcloud-board
+services:
+  vikunja:
+    image: vikunja/vikunja:2.8.0
+    container_name: smartcloud-board
+    # Образ работает от uid 1000, а новый том принадлежит root.
+    user: "0:0"
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3456:3456"
+    environment:
+      VIKUNJA_SERVICE_PUBLICURL: http://localhost:3456/
+      VIKUNJA_SERVICE_TIMEZONE: Europe/Moscow
+      VIKUNJA_DATABASE_TYPE: sqlite
+      VIKUNJA_DATABASE_PATH: /db/vikunja.db
+      VIKUNJA_FILES_BASEPATH: /db/files
+    volumes:
+      - board-db:/db
+volumes:
+  board-db:

@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(./**)", "Edit(./**)", "Write(./**)", "Glob", "Grep", "Skill", "Agent", "TodoWrite",
+      "Bash(git status *)", "Bash(git diff *)", "Bash(git log *)", "Bash(git show *)", "Bash(git add *)",
+      "Bash(./gradlew *)", "Bash(gradle *)",
+      "Bash(npm ci *)", "Bash(npm run *)", "Bash(npm test *)", "Bash(npx ng *)",
+      "Bash(dotnet build *)", "Bash(dotnet test *)", "Bash(dotnet restore *)",
+      "Bash(python .claude/skills/do-todo/scripts/find_todo.py *)",
+      "Bash(ls *)", "Bash(grep *)", "Bash(head *)", "Bash(tail *)", "Bash(wc *)"
+    ],
+    "deny": [
+      "Bash(git push *)", "Bash(git commit *)", "Bash(git switch *)", "Bash(git checkout *)",
+      "Bash(git reset *)", "Bash(git stash *)", "Bash(git merge *)", "Bash(git rebase *)",
+      "Bash(ssh *)", "Bash(scp *)", "Bash(kubectl *)", "Bash(docker *)", "Bash(npm publish *)",
+      "Bash(dotnet publish *)", "Bash(pwsh *)", "Bash(powershell *)", "PowerShell", "WebFetch",
+      "Read(**/PUBLISH.env)", "Read(**/BOARD.env)", "Read(~/.ssh/**)", "Read(~/.kube/**)"
+    ]
+  }
+}

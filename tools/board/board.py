@@ -174,12 +174,9 @@ class Vikunja:
 class Board:
     """Проект с канбан-доской."""
 
-    def __init__(self, api):
-        self.api = api
-        project = next((p for p in api.pages("/projects") if p["title"] == PROJECT), None)
-        if not project:
-            raise BoardError(f"Проекта {PROJECT} нет: сначала выполни board.py import")
-        self.project = project["id"]
+    def __init__(self, api, project):
+        """project — номер проекта: название пользователь может менять."""
+        self.api, self.project = api, int(project)
         views = api.call("GET", f"/projects/{self.project}/views")
         self.view = next(v for v in views if v["view_kind"] == "kanban")
         self.base = f"/projects/{self.project}/views/{self.view['id']}"
@@ -187,10 +184,8 @@ class Board:
         self.reload()
 
     @classmethod
-    def create(cls, api):
-        if not any(p["title"] == PROJECT for p in api.pages("/projects")):
-            api.call("PUT", "/projects", {"title": PROJECT})
-        board = cls(api)
+    def create(cls, api, project=None):
+        board = cls(api, project or api.call("PUT", "/projects", {"title": PROJECT})["id"])
         for old, new in DEFAULT_BUCKETS.items():
             if old in board.buckets and new not in board.buckets:
                 api.call("POST", f"{board.base}/buckets/{board.buckets[old]}", {"title": new})
@@ -208,6 +203,11 @@ class Board:
 
     def reload(self):
         self.buckets = {b["title"]: b["id"] for b in self.api.call("GET", f"{self.base}/buckets")}
+
+    def check_columns(self):
+        missing = [title for title in COLUMNS if title not in self.buckets]
+        if missing:
+            raise BoardError(f"на доске нет колонок: {', '.join(missing)}. Верни им прежние названия")
 
     def column(self, title):
         for bucket in self.api.call("GET", f"{self.base}/tasks?per_page=50") or []:
@@ -484,6 +484,20 @@ def load_conf():
     return conf
 
 
+def save_conf(key, value):
+    lines = ENV_FILE.read_text(encoding="utf-8").splitlines() if ENV_FILE.exists() else []
+    lines = [line for line in lines if not line.startswith(f"{key}=")] + [f"{key}={value}"]
+    ENV_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def open_board(api, conf):
+    if not conf.get("BOARD_PROJECT_ID"):
+        raise BoardError("доска не создана: выполни board.py import")
+    board = Board(api, conf["BOARD_PROJECT_ID"])
+    board.check_columns()
+    return board
+
+
 def token_permissions(routes):
     """Права токена: проекты и задачи без удаления."""
     result = {}
@@ -503,14 +517,13 @@ def cmd_login(conf):
     expires = datetime.now(timezone.utc) + timedelta(days=365)
     token = api.call("PUT", "/tokens", {"title": "board dispatcher", "expires_at": expires.strftime("%Y-%m-%dT%H:%M:%SZ"),
                                         "permissions": token_permissions(api.call("GET", "/routes"))})["token"]
-    lines = ENV_FILE.read_text(encoding="utf-8").splitlines() if ENV_FILE.exists() else []
-    lines = [line for line in lines if not line.startswith("BOARD_TOKEN=")] + [f"BOARD_TOKEN={token}"]
-    ENV_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    save_conf("BOARD_TOKEN", token)
     print(f"Токен сохранён в {ENV_FILE.name}, действует год.")
 
 
-def cmd_import(api):
-    board = Board.create(api)
+def cmd_import(api, conf):
+    board = Board.create(api, conf.get("BOARD_PROJECT_ID"))
+    save_conf("BOARD_PROJECT_ID", board.project)
     existing = {task_key(task) for title in COLUMNS for task in board.column(title)}
     items = parse_backlog((ROOT / "DO-TODO-backlog.md").read_text(encoding="utf-8"))
     added = 0
@@ -545,7 +558,7 @@ def single_instance():
 
 def cmd_run(api, conf, once):
     lock = single_instance()
-    dispatcher = Dispatcher(Board(api), Workspace(ROOT, conf["BOARD_WORKSPACE"]), conf)
+    dispatcher = Dispatcher(open_board(api, conf), Workspace(ROOT, conf["BOARD_WORKSPACE"]), conf)
     dispatcher.recover()
     print("Диспетчер работает, остановка — Ctrl+C.", flush=True)
     try:
@@ -581,7 +594,7 @@ def main():
             raise BoardError("нет токена: выполни board.py login")
         api = Vikunja(conf["BOARD_URL"], conf["BOARD_TOKEN"])
         if command == "import":
-            return cmd_import(api)
+            return cmd_import(api, conf)
         return cmd_run(api, conf, command == "once")
     except BoardError as error:
         sys.exit(f"Ошибка: {error}")

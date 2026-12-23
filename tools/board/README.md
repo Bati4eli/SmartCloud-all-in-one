@@ -26,5 +26,6 @@ Vikunja в Docker (`http://localhost:3456`, доступна только с э�
 - Права агента — `agent-settings.json`, правила — `agent-rules.md`. Запрещены push, docker, ssh, kubectl, публикация.
   Это список команд, а не песочница: сборка и тесты выполняют код проекта с правами пользователя.
 - Состояние и журналы запусков — `.board/`. Лимит Claude: карточка возвращается в очередь, повтор через 30 минут.
-- Настройки в `BOARD.env`: `BOARD_URL`, `BOARD_WORKSPACE`, `BOARD_MODEL`, `BOARD_TIMEOUT_MIN` (120), `CLAUDE_EXE`.
+- Проект на доске можно переименовать, колонки — нет: диспетчер находит их по названиям.
+- Настройки в `BOARD.env`: `BOARD_URL`, `BOARD_PROJECT_ID`, `BOARD_WORKSPACE`, `BOARD_MODEL`, `BOARD_TIMEOUT_MIN` (120), `CLAUDE_EXE`.
 - Тесты: `python -m unittest discover -s tools/board`.

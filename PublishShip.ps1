@@ -3,7 +3,12 @@
 # Те же шаги для CI на Linux остаются в bash: deploy/k8s-lite/ship*.sh, scripts/ship-prod.sh, scripts/publish-release.sh.
 
 # Опции ssh/scp: без интерактивных вопросов и без пробросов портов из ~/.ssh/config (туннель kubectl доставке не нужен).
-$SshOptions = @('-o', 'BatchMode=yes', '-o', 'ClearAllForwardings=yes')
+# Обрыв сети завершает команду примерно через минуту, а не подвешивает доставку.
+$SshOptions = @('-o', 'BatchMode=yes', '-o', 'ClearAllForwardings=yes',
+    '-o', 'ConnectTimeout=20', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=4')
+
+# Все вызовы ssh идут с -n: без него ssh.exe читает консоль и может не завершиться после выполненной команды.
+# Для scp этот ключ не подходит: он передаёт файлы через stdin своего ssh.
 
 # Адрес сервера k3s из PUBLISH.env.
 function Get-DeployTarget {
@@ -19,14 +24,14 @@ function Invoke-Remote {
     $text = ($Script -replace "`r`n", "`n").Trim() + "`n"
     $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($text))
     $command = "echo $encoded | base64 -d | bash -s -- $($Arguments -join ' ')"
-    Invoke-Tool $PSScriptRoot 'ssh' ($SshOptions + @((Get-DeployTarget), $command))
+    Invoke-Tool $PSScriptRoot 'ssh' (@('-n') + $SshOptions + @((Get-DeployTarget), $command))
 }
 
 # Выполняет команду на сервере и возвращает её вывод (одну строку).
 function Get-RemoteOutput {
     param([string]$Command)
 
-    $output = & ssh @SshOptions (Get-DeployTarget) $Command
+    $output = & ssh -n @SshOptions (Get-DeployTarget) $Command
     if ($LASTEXITCODE -ne 0) { throw "ssh завершился с кодом $LASTEXITCODE" }
     return ($output | Select-Object -Last 1).Trim()
 }
@@ -54,7 +59,7 @@ function Send-ImageArchive {
         try {
             Invoke-Tool $PSScriptRoot 'scp' ($SshOptions + @('-q', $archive, "$(Get-DeployTarget):$remote"))
         } catch {
-            & ssh @SshOptions (Get-DeployTarget) "rm -f -- $remote" | Out-Null
+            & ssh -n @SshOptions (Get-DeployTarget) "rm -f -- $remote" | Out-Null
             throw
         }
         return $remote
@@ -68,7 +73,7 @@ function Send-Manifests {
     param([string]$RemoteDir = '/opt/smartcloud')
 
     $manifests = Join-Path $backend 'deploy/k8s-lite'
-    Invoke-Tool $PSScriptRoot 'ssh' ($SshOptions + @((Get-DeployTarget), "mkdir -p $RemoteDir/jars && rm -rf $RemoteDir/k8s-lite"))
+    Invoke-Tool $PSScriptRoot 'ssh' (@('-n') + $SshOptions + @((Get-DeployTarget), "mkdir -p $RemoteDir/jars && rm -rf $RemoteDir/k8s-lite"))
     Invoke-Tool $PSScriptRoot 'scp' ($SshOptions + @('-q', '-r', $manifests, "$(Get-DeployTarget):$RemoteDir/k8s-lite"))
 }
 
@@ -125,10 +130,10 @@ function Publish-Jars {
         try {
             Invoke-Tool $PSScriptRoot 'scp' ($SshOptions + @('-q', $jar, "$(Get-DeployTarget):$temporary"))
         } catch {
-            & ssh @SshOptions (Get-DeployTarget) "rm -f -- $temporary" | Out-Null
+            & ssh -n @SshOptions (Get-DeployTarget) "rm -f -- $temporary" | Out-Null
             throw
         }
-        Invoke-Tool $PSScriptRoot 'ssh' ($SshOptions + @((Get-DeployTarget), "chmod 644 $temporary && mv -f $temporary $remoteDir/jars/$app.jar"))
+        Invoke-Tool $PSScriptRoot 'ssh' (@('-n') + $SshOptions + @((Get-DeployTarget), "chmod 644 $temporary && mv -f $temporary $remoteDir/jars/$app.jar"))
     }
     Invoke-Remote @'
 set -euo pipefail

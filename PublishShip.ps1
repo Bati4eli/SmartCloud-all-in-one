@@ -197,25 +197,74 @@ function New-DesktopRelease {
     }
     $out = Join-Path ([IO.Path]::GetTempPath()) ("smartcloud-desktop-{0}" -f [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $out | Out-Null
+    $feed = "https://$hostName/rest/files/app-update/desktop/feed"
+    $versionProperties = @("-p:SmartCloudStand=$Stand", "-p:Version=$Version", "-p:AssemblyVersion=$binaryVersion",
+        "-p:FileVersion=$binaryVersion", '-p:DebugType=none')
+    # Библиотека P2P для Linux собирается один раз и лежит в native (не в git).
+    $nativeCommands = if (Test-LinuxNative) { @() } else {
+        New-Item -ItemType Directory -Force -Path (Join-Path $desktop 'native') | Out-Null
+        @{ Directory = $desktop; Executable = 'docker'; Arguments = @('build', '--progress', 'plain', '-t', 'smartcloud-libdatachannel-build',
+            '-f', 'scripts/libdatachannel.Dockerfile', 'scripts') }
+        @{ Directory = $desktop; Executable = 'docker'; Arguments = @('run', '--rm', '-e', 'IN_BUILD_IMAGE=1', '-e', 'OWNER=0:0',
+            '-v', "$(Join-Path $desktop 'scripts'):/work/scripts:ro", '-v', "$(Join-Path $desktop 'native'):/work/native",
+            'smartcloud-libdatachannel-build', 'bash', '/work/scripts/build-libdatachannel.sh', 'linux-x64') }
+    }
     $commands = @(
-        # Прошлая версия из ленты — база для дельта-пакета. Загрузка идёт первой: её ждёт рестарт backend.
-        @{ Directory = $desktop; Executable = $vpk; Arguments = @('download', 'http', '--url', "https://$hostName/rest/files/app-update/desktop/feed",
-            '-o', "$out/releases", '--allowEmptyChannel') }
+        # Прошлые версии из лент — база для дельта-пакетов. Две загрузки идут первыми: их ждёт рестарт backend.
+        @{ Directory = $desktop; Executable = $vpk; Arguments = @('download', 'http', '--url', $feed, '-o', "$out/releases", '--allowEmptyChannel') }
+        @{ Directory = $desktop; Executable = $vpk; Arguments = @('[linux]', 'download', 'http', '--url', $feed, '-o', "$out/releases-linux",
+            '--allowEmptyChannel') }
         # Обычная (не single-file) публикация со средой .NET: Velopack обновляет её дельтами по файлам.
         @{ Directory = $desktop; Executable = 'dotnet'; Arguments = @('publish', 'src/SmartCloud.Desktop/SmartCloud.Desktop.csproj', '-c', 'Release',
-            '-r', 'win-x64', '--self-contained', "-p:SmartCloudStand=$Stand", "-p:Version=$Version", "-p:AssemblyVersion=$binaryVersion",
-            "-p:FileVersion=$binaryVersion", '-p:DebugType=none', '-o', "$out/app") }
+            '-r', 'win-x64', '--self-contained', '-o', "$out/app") + $versionProperties }
         @{ Directory = $desktop; Executable = $vpk; Arguments = @('pack', '-u', $packId, '-v', $Version, '-p', "$out/app", '-e', 'SmartCloud.exe',
             '-o', "$out/releases", '--packTitle', $title, '--packAuthors', 'SmartCloud',
             '-i', (Join-Path $desktop 'src/SmartCloud.Desktop/Assets/smartcloud.ico'),
             '--msi', '--instLocation', 'Either', '--instWelcome', (Join-Path $desktop 'scripts/installer-welcome.txt')) }
+        # Linux (AppImage) собирается здесь же; как в scripts/publish-release.sh. obj и bin отдельно от Windows-сборки.
+        $nativeCommands
+        @{ Directory = $desktop; Executable = 'dotnet'; Arguments = @('publish', 'src/SmartCloud.Desktop/SmartCloud.Desktop.csproj', '-c', 'Release',
+            '-r', 'linux-x64', '--self-contained', '-p:SmartCloudDirectML=false', '--artifacts-path', "$out/artifacts",
+            '-o', "$out/app-linux") + $versionProperties }
+        @{ Directory = $desktop; Executable = $vpk; Arguments = @('[linux]', 'pack', '-u', $packId, '-v', $Version, '-p', "$out/app-linux", '-e', 'SmartCloud',
+            '-o', "$out/releases-linux", '-r', 'linux-x64', '--packTitle', $title, '--packAuthors', 'SmartCloud',
+            '-i', (Join-Path $desktop 'src/SmartCloud.Desktop/Assets/smartcloud-icon.png'), '--categories', 'Network;FileTransfer') }
     )
     return @{ Commands = $commands; Out = $out; HostName = $hostName; PackId = $packId; Stand = $Stand; Version = $Version; DisplayVersion = $displayVersion }
 }
 
-# Публикует собранный релиз desktop на сервер стенда по ключу релиза.
+# Своя libdatachannel для Linux уже собрана.
+function Test-LinuxNative { Test-Path -LiteralPath (Join-Path $desktop 'native/linux-x64/datachannel.so') -PathType Leaf }
+
+# Почему сборку macOS нельзя запустить; пусто — можно. GitHub собирает то, что лежит в main, а не файлы этого компьютера.
+function Get-MacReleaseObstacle {
+    param([string]$Stand, [string]$Token)
+
+    if ($Stand -ne 'prod') { return 'раннер GitHub публикует только на prod' }
+    if (!$Token) { return 'нет SMARTCLOUD_GITHUB_TOKEN в PUBLISH.env' }
+    if (& git -C $desktop status --porcelain) { return 'в SmartCloud-Desktop-Avalonia есть незакоммиченные изменения' }
+    $head = & git -C $desktop rev-parse HEAD
+    $remote = "$(& git -C $desktop ls-remote origin refs/heads/main)".Split("`t")[0]
+    if ($LASTEXITCODE -ne 0 -or !$remote) { return 'не удалось прочитать main на GitHub' }
+    if ($head -ne $remote) { return 'main на GitHub отличается от локальной версии: сделай push SmartCloud-Desktop-Avalonia' }
+}
+
+# Запускает на GitHub сборку и публикацию macOS с тем же номером версии: пакет для Mac собирается только на Mac.
+function Start-MacRelease {
+    param([string]$Version, [string]$Token)
+
+    $origin = & git -C $desktop remote get-url origin
+    if ($origin -notmatch 'github\.com[:/](?<repo>[^/]+/[^/]+?)(\.git)?$') { throw 'origin desktop-репозитория не на GitHub' }
+    $repo = $Matches.repo
+    $body = @{ ref = 'main'; inputs = @{ platforms = 'osx'; publish = 'true'; version = $Version } } | ConvertTo-Json
+    Invoke-RestMethod -Method Post -Uri "https://api.github.com/repos/$repo/actions/workflows/desktop-unix-release.yml/dispatches" `
+        -Headers @{ Authorization = "Bearer $Token"; Accept = 'application/vnd.github+json' } -ContentType 'application/json' -Body $body | Out-Null
+    Write-Log "    результат: https://github.com/$repo/actions/workflows/desktop-unix-release.yml"
+}
+
+# Публикует собранный релиз desktop (Windows или Linux) на сервер стенда по ключу релиза.
 function Publish-DesktopRelease {
-    param([hashtable]$Release)
+    param([hashtable]$Release, [ValidateSet('win', 'linux')][string]$Platform = 'win')
 
     $out, $hostName, $packId = $Release.Out, $Release.HostName, $Release.PackId
     $Stand, $Version, $displayVersion = $Release.Stand, $Release.Version, $Release.DisplayVersion
@@ -230,11 +279,17 @@ function Publish-DesktopRelease {
         }
         Write-Log "    published $Kind $(Split-Path $File -Leaf)"
     }
+    $releases = if ($Platform -eq 'linux') { "$out/releases-linux" } else { "$out/releases" }
     # Сначала пакеты новой версии, индекс последним: клиент не увидит версию, пакетов которой ещё нет.
-    Get-ChildItem -LiteralPath "$out/releases" -Filter "*-$Version-*.nupkg" | ForEach-Object {
+    Get-ChildItem -LiteralPath $releases -Filter "*-$Version-*.nupkg" | ForEach-Object {
         & $publish 'desktop-feed' $_.FullName "&file=$($_.Name)"
     }
-    & $publish 'desktop-feed' "$out/releases/releases.win.json" '&file=releases.win.json'
+    & $publish 'desktop-feed' "$releases/releases.$Platform.json" "&file=releases.$Platform.json"
+    if ($Platform -eq 'linux') {
+        & $publish 'desktop-feed' "$releases/$packId.AppImage" '&file=SmartCloud-linux.AppImage'
+        Write-Log "    published SmartCloud Desktop $displayVersion ($Version, $Stand, linux) to $hostName"
+        return
+    }
     # MSI — установка для всех пользователей; сайт отдаёт его под одним именем на обоих стендах.
     & $publish 'desktop-feed' "$out/releases/$packId-win.msi" '&file=SmartCloud-win.msi'
     & $publish 'desktop' "$out/releases/$packId-win-Setup.exe" ''

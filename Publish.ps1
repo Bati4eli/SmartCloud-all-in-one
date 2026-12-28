@@ -187,6 +187,7 @@ function Write-Summary {
         }
         Write-Log ("* {0,-7}`t-`t{1,-17}`t-`t{2}" -f $name, $version, $state)
     }
+    if ($macState) { Write-Log "* macOS: $macState" }
 }
 
 $keyName = "SMARTCLOUD_RELEASE_KEY_$($Stand.ToUpperInvariant())"
@@ -202,7 +203,9 @@ $lockAcquired = $false
 $updatedTargets = @()
 $deliveringTarget = $null
 $builds = @{}
+$macState = $null
 $desktopRelease = $null
+$githubToken = $null
 $total = [Diagnostics.Stopwatch]::StartNew()
 try {
     if (!$Plan) {
@@ -242,13 +245,16 @@ try {
             $value = if ($selectedEnvironment[$name]) { $selectedEnvironment[$name] } else { $null }
             [Environment]::SetEnvironmentVariable($name, $value, 'Process')
         }
+        # Токен не попадает в окружение: дочерним программам он не нужен.
+        $script:githubToken = $settings['SMARTCLOUD_GITHUB_TOKEN']
         if ($publishesClients -and !$env:SMARTCLOUD_RELEASE_KEY) {
             throw "Укажи $keyName в PUBLISH.env"
         }
         if ($shipsToProd -and !$env:DEPLOY_HOST) {
             throw 'Укажи DEPLOY_HOST в PUBLISH.env для доставки на VPS по SSH'
         }
-        if ('web' -in $components -or 'backend' -in $components) {
+        # Desktop собирает в Docker библиотеку P2P для Linux, но только в первый раз.
+        if ('web' -in $components -or 'backend' -in $components -or ('desktop' -in $components -and !(Test-LinuxNative))) {
             Get-Command docker -ErrorAction Stop | Out-Null
             # Без движка Docker сборка упала бы только после сборки JAR.
             & docker version --format '{{.Server.Version}}' 2>&1 | Out-Null
@@ -315,7 +321,7 @@ try {
                     Invoke-Tool $backend './gradlew.bat' (@('--parallel', '--configuration-cache') + $tasks)
                 }
                 # Рестарт backend оборвал бы загрузку прошлой версии desktop.
-                Wait-BuildCommand 'desktop' 1
+                Wait-BuildCommand 'desktop' 2
                 if ($Stand -eq 'dev') {
                     Invoke-Step 'Сборка образов Docker Compose' {
                         Invoke-Tool $compose 'docker' (@('compose', '--progress', 'plain', 'build') + $devServices)
@@ -364,11 +370,23 @@ try {
                 }
             }
             'desktop' {
-                Invoke-Step 'Сборка Velopack' {
+                Invoke-Step 'Сборка Velopack · Windows и Linux' {
                     Receive-Build 'desktop'
                 }
-                Invoke-Step -Delivers 'Публикация установщика и обновления' {
+                Invoke-Step -Delivers 'Публикация установщика и обновления · Windows' {
                     Publish-DesktopRelease $desktopRelease
+                }
+                Invoke-Step -Delivers 'Публикация AppImage и обновления · Linux' {
+                    Publish-DesktopRelease $desktopRelease 'linux'
+                }
+                Invoke-Step 'Запуск сборки и публикации macOS на GitHub' {
+                    # Windows и Linux уже на стенде: из-за macOS публикацию сбоем не считаем, но причину показываем в итоге.
+                    $obstacle = Get-MacReleaseObstacle $Stand $githubToken
+                    if (!$obstacle) {
+                        try { Start-MacRelease $desktopVersion $githubToken } catch { $obstacle = $_.Exception.Message }
+                    }
+                    $script:macState = if ($obstacle) { "⚠️ не запущена: $obstacle" } else { '⏩ собирается на GitHub, опубликуется там же' }
+                    Write-Log "    $macState"
                 }
             }
         }

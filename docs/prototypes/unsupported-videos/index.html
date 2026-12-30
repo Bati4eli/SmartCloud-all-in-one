@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прототип: неподдерживаемый формат видео</title>
+<style>
+:root{--bg:#121214;--low:#1c1c1f;--mid:#232326;--high:#2b2b2f;--top:#38383d;--text:#fff;--muted:#b0b0b6;--line:#38383d;--primary:#ffa100;--accent:#ffa100;--on:#000;--tint:#3d2700;--ontint:#ffc56b;--ok:#4cc38a;--err:#ffb4ab;--errbg:#4a1d1a;color-scheme:dark}
+[data-theme=light]{--bg:#f7f7fb;--low:#fff;--mid:#f0f0f5;--high:#ebebee;--top:#e2e2e6;--text:#141416;--muted:#55555c;--line:#dcdce2;--primary:#a05a00;--on:#1f1403;--tint:#fff0d6;--ontint:#8a5000;--ok:#1d7a44;--err:#ba1a1a;--errbg:#ffe5e1;color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:14px/1.4 Roboto,"Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Панель прототипа: в приложение не входит */
+.proto{display:flex;align-items:center;gap:6px;padding:8px 12px;background:#2f3b58;color:#fff;overflow-x:auto;flex:none}
+.proto button{padding:6px 12px;border-radius:8px;white-space:nowrap}
+.proto button[aria-pressed=true]{background:#fff;color:#1b2540;font-weight:600}
+.proto .sp{flex:1}
+/* Оболочка приложения */
+.app{flex:1;display:flex;min-height:0}
+.side{width:232px;flex:none;padding:16px 10px;border-right:1px solid var(--line);background:var(--low)}
+.side b{display:block;padding:0 10px 18px;font-size:18px}
+.side span{display:block;padding:10px 12px;border-radius:8px;font-weight:500}
+.side .on{color:var(--primary);background:var(--tint);box-shadow:inset 3px 0 var(--primary)}
+main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.head{display:flex;align-items:center;gap:12px;padding:14px 24px 10px}
+.head h1{font-size:22px;font-weight:500;flex:1;min-width:0}
+.ib{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ib:hover{background:var(--high)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 20px;border-radius:20px;font-weight:600;white-space:nowrap}
+.fill{background:var(--accent);color:var(--on)}
+.line{border:1px solid var(--top);color:var(--primary)}
+.txt{color:var(--primary);padding:0 12px}
+.btn:disabled{background:var(--high);color:var(--muted);cursor:default}
+.muted{color:var(--muted)}.err{color:var(--err)}.ok{color:var(--ok)}
+.bar{height:6px;border-radius:3px;background:var(--top);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.th{position:relative;overflow:hidden;background:var(--high);padding:0;display:block;flex:none}
+.th svg.pic{width:100%;height:100%;display:block}
+.th .play{position:absolute;inset:0;margin:auto;width:36px;height:36px;border-radius:50%;background:#0009;color:#fff;display:grid;place-items:center}
+.th .dur{position:absolute;right:6px;bottom:6px;padding:1px 6px;border-radius:6px;background:#000a;color:#fff;font-size:12px}
+.name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.sm{font-size:12px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);margin:0;flex:none;cursor:pointer}
+.scroll{overflow:auto;min-height:0}
+.empty{padding:48px 16px;text-align:center;color:var(--muted)}
+.more{padding:12px;text-align:center;color:var(--muted)}
+/* Вариант 1 */
+.now{display:flex;align-items:center;gap:16px;margin:0 24px 14px;padding:12px 16px;border-radius:16px;background:var(--low)}
+.now .th{width:96px;height:56px;border-radius:10px}
+.now .g{flex:1;min-width:0;display:grid;gap:5px}
+.now .row{display:flex;justify-content:space-between;gap:12px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:0 24px 14px}
+.tab{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:var(--low);text-align:left;border:2px solid transparent}
+.tab[aria-selected=true]{border-color:var(--primary);background:var(--tint)}
+.tab strong{font-size:26px;line-height:1;font-weight:600}
+.tool{display:flex;align-items:center;gap:14px;padding:0 24px 12px;min-height:52px;flex-wrap:wrap}
+.tool label{display:flex;align-items:center;gap:10px;cursor:pointer}
+.tool .sp{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;padding:0 24px 24px}
+.fold{grid-column:1/-1;display:flex;gap:10px;align-items:center;padding-top:6px}
+.fold h3{font-size:15px;font-weight:600}
+.card{border-radius:14px;background:var(--low);overflow:hidden;position:relative;border:2px solid transparent}
+.card.sel{border-color:var(--primary)}
+.card .th{width:100%;aspect-ratio:16/9}
+.card .b{padding:10px 12px 12px;display:grid;gap:3px}
+.card input{position:absolute;left:10px;top:10px;z-index:1}
+.card .btn{margin-top:8px}
+/* Вариант 2 */
+.board{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:4px 24px 20px;min-height:0}
+.col{display:flex;flex-direction:column;min-height:0;border-radius:18px;background:var(--low);overflow:hidden}
+.col>header{padding:14px 16px 10px;display:grid;gap:8px;border-top:4px solid var(--c)}
+.col h2{font-size:16px;display:flex;justify-content:space-between;gap:8px}
+.col h2 span{color:var(--c)}
+.col>.scroll{flex:1;padding:0 10px 10px}
+.it{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:12px}
+.it:hover{background:var(--mid)}
+.it .th{width:84px;height:50px;border-radius:8px}
+.it .play{width:24px;height:24px}.it .play svg{width:14px;height:14px}
+.it .g{flex:1;min-width:0}
+.run{margin:0 0 8px;padding:10px;border-radius:14px;background:var(--mid);display:grid;gap:8px}
+.run .th{width:100%;aspect-ratio:16/8;border-radius:10px}
+.col>footer{padding:10px 14px 14px;border-top:1px solid var(--line)}
+.col>footer .btn{width:100%}
+.seg{display:none}
+/* Вариант 3 */
+.split{flex:1;display:grid;grid-template-columns:minmax(380px,5fr) 7fr;min-height:0;border-top:1px solid var(--line)}
+.left{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.chips{display:flex;gap:8px;padding:12px 16px;overflow-x:auto;flex:none}
+.chip{padding:7px 14px;border-radius:10px;border:1px solid var(--top);white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--tint);border-color:var(--primary);color:var(--ontint);font-weight:600}
+.left .tool{padding:0 16px 8px}
+.left .scroll{flex:1;padding:0 8px 12px}
+.it.cur{background:var(--tint)}
+.right{padding:20px 24px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.right .big{width:100%;flex:1;min-height:220px;max-height:58vh;border-radius:16px}
+.big .play{width:64px;height:64px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cmp div{padding:14px 16px;border-radius:14px;background:var(--low)}
+.cmp b{display:block;font-size:20px;margin:2px 0}
+.right .acts{display:flex;gap:10px;flex-wrap:wrap}
+.foot{display:flex;align-items:center;gap:14px;padding:10px 24px;border-top:1px solid var(--line)}
+.foot .bar{flex:1;max-width:320px}
+.back{display:none}
+.head,.now,.tabs,.tool{flex:none}
+.chips,.seg,.proto{scrollbar-width:none}
+.now .dur{display:none}
+.split .chip{padding:7px 11px}
+/* Диалог и сообщение */
+dialog{max-width:460px;border:0;border-radius:24px;padding:24px;background:var(--mid);color:var(--text)}
+dialog::backdrop{background:#0009}
+dialog h2{font-size:22px;font-weight:500;margin-bottom:12px}
+dialog p{color:var(--muted);margin-bottom:12px}
+dialog .acts{display:flex;justify-content:flex-end;gap:8px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);padding:12px 20px;border-radius:14px;background:var(--text);color:var(--bg);opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+@media(max-width:1180px){.side{display:none}}
+@media(max-width:900px){
+ .head{padding:8px 8px 8px}.head h1{font-size:18px}
+ .now{margin:0 12px 10px;padding:10px 12px;gap:12px}.now .th{width:64px;height:48px}.now .opt{display:none}
+ .tabs{grid-template-columns:repeat(4,1fr);gap:6px;padding:0 12px 10px}
+ .tab{flex-direction:column;align-items:flex-start;gap:4px;padding:10px;font-size:12px}.tab svg{display:none}.tab strong{font-size:20px}
+ .tool{padding:0 12px 10px;gap:8px}.tool>.muted{flex-basis:100%;order:3}.tool>.sp{flex:1}
+ .grid{grid-template-columns:1fr 1fr;gap:10px;padding:0 12px 20px}.card .btn{padding:0 8px;font-size:13px}
+ .seg{display:flex;gap:6px;padding:0 12px 10px;overflow-x:auto;flex:none}
+ .board{grid-template-columns:1fr;padding:0 12px 12px}.col{display:none}.col.show{display:flex}
+ .split{grid-template-columns:1fr}.right{display:none}
+ .split.open .left{display:none}.split.open .right{display:flex;padding:12px}
+ .split.open .back{display:inline-flex;align-self:flex-start}
+ .chips{padding:10px 12px}.foot{padding:10px 12px}.cmp b{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="proto" aria-label="Панель прототипа">
+  <button data-v="1">1. Вкладки и плитка</button><button data-v="2">2. Доска</button><button data-v="3">3. Список и сравнение</button>
+  <span class="sp"></span><button id="theme">Сменить тему</button>
+</nav>
+<div class="app">
+  <aside class="side"><b>SmartCloud</b><span>Файлы</span><span>Фото</span><span class="on">Альбомы</span><span>Карта</span><span>Корзина</span><span>Настройки</span></aside>
+  <main id="main"></main>
+</div>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script>
+const P={back:'M15 18l-6-6 6-6',play:'M8 5l11 7-11 7z',check:'M5 12l5 5 9-10',clock:'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18',warn:'M12 4l9 16H3zM12 10v4M12 17v.01',undo:'M9 14l-5-5 5-5M4 9h10a6 6 0 010 12h-3',info:'M12 11v5M12 8v.01M12 3a9 9 0 100 18 9 9 0 000-18'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+// Вымышленные данные; количества похожи на настоящую медиатеку.
+const folders=['Дача 2018','Полёты','Море 2012','Кассеты VHS','Телефон'],bases=['Закат над полем','Полёт над лесом','Набережная','Новый год','Во дворе','Первый снег','Рыбалка','День рождения'];
+const kinds=[['HEVC','MOV',24],['MJPEG','AVI',244],['MPEG-2','mpg',4096],['MPEG-4','avi',1040],['H.264','MOV',73]];
+const size=m=>m>=1024?(m/1024).toFixed(1).replace('.',',').replace(',0','')+' ГБ':Math.round(m)+' МБ';
+let id=0;const make=(st,n)=>Array.from({length:n},(_,i)=>{const k=kinds[(i*3+(st==='queue'?2:0))%5],mb=k[2]*(1+(i%4)*.3);
+  return{id:++id,st,f:folders[Math.floor(i/(n/5||1))%5],name:`${bases[i%8]} ${i+1}.${k[1]}`,codec:k[0],mb,copy:mb*1.02,draft:st==='queue'&&i%6!==1,dur:`${1+i%9}:${String(i*17%60).padStart(2,'0')}`}});
+let all=[...make('queue',270),...make('ready',151),...make('failed',8),...make('done',12)];
+const why=['Файл повреждён: нет изображения','Не хватило места на диске'];
+all.filter(x=>x.st==='failed').forEach((x,i)=>x.why=why[i%4===3?1:0]);
+const S={v:+(location.hash.slice(1)||1),tab:'ready',sel:new Set,cur:null,open:false,pct:56};
+const T={ready:['Готовы к замене','check','--primary'],queue:['В очереди','clock','--muted'],failed:['Не удалось','warn','--err'],done:['Заменены','undo','--ok']};
+const by=s=>all.filter(x=>x.st===s),$=s=>document.querySelector(s);
+function pic(x){const h=x.id*47%360;return`<svg class="pic" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="90" fill="hsl(${h} 45% 62%)"/><circle cx="${30+x.id*13%100}" cy="26" r="11" fill="hsl(${h+40} 90% 82%)"/><path d="M0 62 Q40 ${36+x.id%14} 80 60 T160 52V90H0z" fill="hsl(${h+70} 32% 38%)"/><path d="M0 76 Q50 60 100 74 T160 70V90H0z" fill="hsl(${h+80} 34% 25%)"/></svg>`}
+const th=(x,c='')=>`<button class="th ${c}" data-play="${x.id}" aria-label="Смотреть ${x.name}">${x.st==='failed'?'':pic(x)}<span class="play">${ic('play')}</span>${c==='big'||S.v===1?`<span class="dur">${x.dur}</span>`:''}</button>`;
+// Главное про размер: у очереди показываем только оригинал и ожидаемую копию, размер черновой копии не пугает.
+const line=x=>({queue:`${x.codec} · ${size(x.mb)}`,ready:`${x.codec} · копия ${size(x.copy)}, как оригинал`,failed:`<span class="err">${x.why}</span>`,done:`Оригинал хранится до 29.01.2027`})[x.st];
+const wait=x=>x.draft?'Уже можно смотреть, качество улучшится':'Копии пока нет';
+const chk=x=>x.st==='ready'?`<input type="checkbox" data-sel="${x.id}" aria-label="Выбрать ${x.name}" ${S.sel.has(x.id)?'checked':''}>`:'';
+const head=()=>`<header class="head"><button class="ib" aria-label="Назад">${ic('back')}</button><h1>Неподдерживаемый формат видео</h1><button class="ib" data-act="info" aria-label="Как это работает">${ic('info')}</button></header>`;
+const allBox=()=>{const r=by('ready');return`<label><input type="checkbox" data-act="all" ${r.length&&S.sel.size===r.length?'checked':''}>Выбрать все</label>`};
+const repBtn=()=>`<button class="btn fill" data-act="replace" ${S.sel.size?'':'disabled'}>Заменить оригиналы${S.sel.size?': '+S.sel.size:''}</button>`;
+const retry=`<button class="btn line" data-act="retry">Повторить все</button>`;
+const doneInfo=()=>`Оригиналы занимают ${size(by('done').reduce((a,x)=>a+x.mb,0))}`;
+const act=x=>x.st==='failed'?`<button class="btn line" data-retry="${x.id}">Повторить</button>`:x.st==='done'?`<button class="btn line" data-restore="${x.id}">Вернуть оригинал</button>`:'';
+function v1(){const r=by('queue')[0],l=by(S.tab);let g='',f='';
+ l.slice(0,160).forEach(x=>{if(S.tab==='ready'&&x.f!==f){f=x.f;const n=l.filter(y=>y.f===f);g+=`<div class="fold"><input type="checkbox" data-fold="${f}" aria-label="Выбрать папку ${f}" ${n.every(y=>S.sel.has(y.id))?'checked':''}><h3>${f}</h3><span class="muted">${n.length}</span></div>`}
+  g+=`<article class="card ${S.sel.has(x.id)?'sel':''}">${chk(x)}${th(x)}<div class="b"><span class="name" title="${x.name}">${x.name}</span><span class="sm muted">${line(x)}</span>${x.st==='queue'?`<span class="sm muted">${wait(x)}</span>`:''}${act(x)}</div></article>`});
+ const tool={ready:`${allBox()}<span class="muted">Посмотрите несколько копий перед заменой</span><span class="sp"></span>${repBtn()}`,queue:`<span class="muted">Делать ничего не нужно: копии создаются сами, страницу можно закрыть</span>`,failed:`<span class="muted">Оригиналы не тронуты</span><span class="sp"></span>${retry}`,done:`<span class="muted">${doneInfo()}. Через 30 дней они удаляются навсегда</span>`}[S.tab];
+ return head()+(r?`<section class="now">${th(r)}<div class="g"><div class="row"><span class="name">Сейчас: ${r.name}</span><b>${S.pct}%</b></div><div class="bar"><i style="width:${S.pct}%"></i></div><span class="sm muted">Копия займёт около ${size(r.copy)}, как оригинал</span></div></section>`:'')+
+ `<div class="tabs" role="tablist">${Object.keys(T).map(k=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${S.tab===k}"><span style="color:var(${T[k][2]})">${ic(T[k][1])}</span><strong>${by(k).length}</strong><span>${T[k][0]}</span></button>`).join('')}</div><div class="tool">${tool}</div><div class="scroll" data-keep><div class="grid">${g||'<p class="empty fold">Здесь пусто</p>'}</div></div>`}
+const item=x=>`<div class="it ${S.v===3&&S.cur===x.id?'cur':''}" ${S.v===3?`data-cur="${x.id}"`:''}>${chk(x)}${th(x)}<div class="g"><div class="name" title="${x.name}">${x.name}</div><div class="sm muted">${line(x)}</div></div>${S.v===2&&x.st==='done'?`<button class="ib" data-restore="${x.id}" aria-label="Вернуть оригинал" title="Вернуть оригинал">${ic('undo')}</button>`:''}</div>`;
+function v2(){const q=by('queue'),r=q[0],col=(k,sub,body,foot='')=>`<section class="col ${S.tab===k?'show':''}" style="--c:var(${T[k][2]})"><header><h2>${T[k][0]}<span>${by(k).length}</span></h2>${sub}</header><div class="scroll" data-keep>${body||'<p class="empty">Здесь пусто</p>'}</div>${foot?`<footer>${foot}</footer>`:''}</section>`;
+ return head()+`<div class="seg">${['queue','ready','failed','done'].map(k=>`<button class="chip" data-tab="${k}" aria-pressed="${S.tab===k}">${T[k][0]} ${by(k).length}</button>`).join('')}</div><div class="board">`+
+ col('queue','<p class="sm muted">Копии создаются сами</p>',r?`<div class="run">${th(r)}<div class="name">${r.name}</div><div class="bar"><i style="width:${S.pct}%"></i></div><div class="sm muted">${S.pct}% · копия займёт около ${size(r.copy)}</div></div>`+q.slice(1,30).map(item).join('')+(q.length>30?`<p class="more">и ещё ${q.length-30}</p>`:''):'')+
+ col('ready',`<div class="tool" style="padding:0;min-height:0">${allBox()}</div>`,by('ready').map(item).join(''),repBtn())+
+ col('failed','<p class="sm muted">Оригиналы не тронуты</p>',by('failed').map(item).join(''),by('failed').length?retry:'')+
+ col('done',`<p class="sm muted">${doneInfo()}</p>`,by('done').map(item).join(''))+`</div>`}
+function v3(){const l=by(S.tab),x=l.find(y=>y.id===S.cur)||l[0],q=by('queue')[0];if(x)S.cur=x.id;
+ const right=x?`<button class="btn txt back" data-act="close">К списку</button>${th(x,'big')}<div><h2 style="font-size:20px">${x.name}</h2><p class="muted">Папка «${x.f}» · ${x.dur}</p></div>
+ <div class="cmp"><div><span class="muted">Оригинал</span><b>${size(x.mb)}</b><span class="sm muted">${x.codec}, не играет в браузере</span></div><div><span class="muted">Копия MP4</span><b>${x.st==='failed'?'Не создана':(x.st==='queue'?'около ':'')+size(x.copy)}</b><span class="sm ${x.st==='failed'?'err':'muted'}">${{queue:wait(x),ready:'Тот же битрейт, играет везде',failed:x.why,done:'Стоит вместо оригинала'}[x.st]}</span></div></div>
+ <div class="acts">${{ready:`<button class="btn fill" data-one="${x.id}">Заменить это видео</button><button class="btn line" data-next="${x.id}">Следующее</button>`,queue:'<span class="muted">Копия создастся сама</span>',failed:act(x),done:act(x)}[x.st]}</div>`:'<p class="empty">Здесь пусто</p>';
+ return head()+`<div class="split ${S.open?'open':''}"><section class="left"><div class="chips">${Object.keys(T).map(k=>`<button class="chip" data-tab="${k}" aria-pressed="${S.tab===k}">${T[k][0]} ${by(k).length}</button>`).join('')}</div><div class="tool">${{ready:allBox()+'<span class="sp"></span>'+repBtn(),queue:'<span class="muted">Копии создаются сами</span>',failed:'<span class="sp"></span>'+retry,done:`<span class="muted">${doneInfo()}</span>`}[S.tab]}</div><div class="scroll" data-keep>${l.slice(0,160).map(item).join('')}${l.length>160?`<p class="more">и ещё ${l.length-160}</p>`:''}</div></section><section class="right scroll">${right}</section></div>`+
+ (q?`<footer class="foot"><span class="name">Сейчас: ${q.name}</span><span class="bar"><i style="width:${S.pct}%"></i></span><b>${S.pct}%</b></footer>`:'')}
+function draw(reset){const keep=[...document.querySelectorAll('[data-keep]')].map(e=>e.scrollTop);$('#main').innerHTML=[v1,v2,v3][S.v-1]();
+ if(!reset)document.querySelectorAll('[data-keep]').forEach((e,i)=>e.scrollTop=keep[i]||0);
+ const a=$('[data-act=all]');if(a)a.indeterminate=S.sel.size>0&&S.sel.size<by('ready').length;
+ document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.v))}
+let tt;const toast=m=>{$('#toast').textContent=m;$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),2600)};
+function ask(h,b,ok,fn){const d=$('#dlg');d.innerHTML=`<h2>${h}</h2>${b}<div class="acts">${fn?'<button class="btn txt" data-x>Отмена</button>':''}<button class="btn txt" data-ok>${ok}</button></div>`;d.showModal();d.onclick=e=>{if(e.target.closest('[data-x]'))d.close();if(e.target.closest('[data-ok]')){d.close();fn&&fn()}}}
+function replace(ids){ask(ids.length>1?`Заменить оригиналы: ${ids.length}?`:'Заменить оригинал?','<p>Вместо оригинала в медиатеке останется копия MP4. Лица, альбомы, теги, дата, место и камера сохранятся.</p><p>Перекодирование немного меняет картинку. Посмотрите копии до замены и проверьте видео после неё.</p><p>Оригинал можно вернуть в течение 30 дней. Всё это время он занимает место.</p>','Заменить',()=>{all.forEach(x=>{if(ids.includes(x.id))x.st='done'});ids.forEach(i=>S.sel.delete(i));draw();toast('Оригиналы заменены: '+ids.length)})}
+document.addEventListener('click',e=>{const t=e.target.closest('button,input,[data-cur]');if(!t)return;const d=t.dataset,x=i=>all.find(y=>y.id===+i);
+ if(t.id==='theme'){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'}
+ else if(d.v){S.v=+d.v;S.open=false;history.replaceState(0,'','#'+d.v);draw(1)}
+ else if(d.tab){S.tab=d.tab;S.cur=null;draw(1)}
+ else if(d.sel){S.sel.has(+d.sel)?S.sel.delete(+d.sel):S.sel.add(+d.sel);draw()}
+ else if(d.fold){const n=by('ready').filter(y=>y.f===d.fold),on=n.every(y=>S.sel.has(y.id));n.forEach(y=>on?S.sel.delete(y.id):S.sel.add(y.id));draw()}
+ else if(d.act==='all'){const r=by('ready');S.sel=S.sel.size===r.length?new Set:new Set(r.map(y=>y.id));draw()}
+ else if(d.act==='replace')replace([...S.sel]);
+ else if(d.one)replace([+d.one]);
+ else if(d.next){const l=by('ready');S.cur=l[(l.findIndex(y=>y.id===+d.next)+1)%l.length].id;draw()}
+ else if(d.act==='close'){S.open=false;draw()}
+ else if(d.act==='retry'){by('failed').forEach(y=>y.st='queue');draw();toast('Видео снова в очереди')}
+ else if(d.retry){x(d.retry).st='queue';draw();toast('Видео снова в очереди')}
+ else if(d.restore){const y=x(d.restore);ask('Вернуть оригинал?',`<p>«${y.name}» снова станет исходным файлом.</p>`,'Вернуть',()=>{y.st='ready';draw();toast('Оригинал возвращён')})}
+ else if(d.act==='info')ask('Как это работает','<p>Браузер и телефон не воспроизводят эти видео напрямую. SmartCloud сам делает для них копии MP4 с битрейтом оригинала, поэтому копия занимает примерно столько же места.</p><p>Старые копии были в сниженном качестве. Они переделываются, а до этого их можно смотреть.</p><p>Оригиналы остаются на месте, пока вы сами их не замените.</p>','Понятно');
+ else{const c=t.closest('[data-cur]');if(c){S.cur=+c.dataset.cur;S.open=true;draw()}else if(d.play)toast('В приложении здесь откроется просмотр видео')}});
+setInterval(()=>{if($('#dlg').open)return;S.pct++;if(S.pct>100){const q=by('queue')[0];if(q){q.st='ready';q.f=folders[4]}S.pct=1;draw();return}
+ document.querySelectorAll('.now .bar i,.run .bar i,.foot .bar i').forEach(b=>b.style.width=S.pct+'%');const n=$('.now b,.foot b');if(n)n.textContent=S.pct+'%';const r=$('.run .sm');if(r)r.textContent=r.textContent.replace(/^\d+/,S.pct)},1500);
+draw(1);
+</script>
+</body>
+</html>

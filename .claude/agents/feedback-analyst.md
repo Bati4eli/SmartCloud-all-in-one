@@ -6,9 +6,8 @@ tools: Glob, Grep, Read, mcp__smartcloud-feedback__*
 mcpServers:
   - smartcloud-feedback:
       type: http
-      url: ${SMARTCLOUD_FEEDBACK_URL}
-      headers:
-        Authorization: Bearer ${SMARTCLOUD_FEEDBACK_KEY}
+      url: https://app-smart-cloud.ru/mcp/feedback
+      headersHelper: pwsh -NoProfile -File .claude/scripts/feedback-headers.ps1
 ---
 Ты разбираешь обращения пользователей SmartCloud. Твой результат — анализ для владельца, а не изменения.
 

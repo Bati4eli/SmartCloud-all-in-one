@@ -138,6 +138,7 @@ function Publish-Jars {
     Invoke-Remote @'
 set -euo pipefail
 bash /opt/smartcloud/k8s-lite/check-host.sh
+bash /opt/smartcloud/k8s-lite/ensure-secrets.sh
 k3s kubectl apply -k /opt/smartcloud/k8s-lite
 secret_times=$(k3s kubectl -n smartcloud get secret smartcloud-secrets --show-managed-fields \
   -o jsonpath='{.metadata.creationTimestamp} {.metadata.managedFields[*].time}')

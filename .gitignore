@@ -5,6 +5,7 @@ SmartCloud-Desktop-Avalonia/
 /SmartCloud/
 .idea/
 /PUBLISH.env
+/DEV-ACCOUNTS.env
 /BOARD.env
 /.board/
 __pycache__/

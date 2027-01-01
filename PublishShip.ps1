@@ -104,24 +104,27 @@ gunzip -c "$1" | k3s ctr -n k8s.io images import -
 }
 
 # Доставка jar Java-сервисов, apply манифестов и рестарт (аналог ship-jars.sh).
-# Прежний jar не отправляется, а его сервис не перезапускается, если под запущен позже jar и секрета.
+# Версия в имени jar — начало его SHA-256: прежний под работает со своим файлом, пока новый не готов.
+# Не изменившийся jar не отправляется; какие сервисы обновить и перезапустить, решает rollout.sh на сервере.
 # Элемент "=deployment" только перезапускает сервис, чей образ уже импортирован.
 function Publish-Jars {
     param([string[]]$Apps)
 
     $remoteDir = '/opt/smartcloud'
     Send-Manifests $remoteDir
-    $deployments = @()
+    $items = @()
     foreach ($app in $Apps) {
         if ($app.StartsWith('=')) {
-            $deployments += "deployment/$($app.Substring(1))"
+            $items += $app
             continue
         }
-        $deployments += "deployment/$app"
         Write-Log "    ship: $app"
         $jar = Join-Path $backend "$app/build/libs/$app.jar"
         $hash = (Get-FileHash -LiteralPath $jar -Algorithm SHA256).Hash.ToLowerInvariant()
-        if ((Get-RemoteOutput "echo sha=`$(sha256sum < $remoteDir/jars/$app.jar)") -like "sha=$hash*") {
+        $version = $hash.Substring(0, 16)
+        $remoteJar = "$remoteDir/jars/$app-$version.jar"
+        $items += "$app@$version"
+        if ((Get-RemoteOutput "test -f $remoteJar && echo yes || echo no") -eq 'yes') {
             Write-Log '    ship: jar не изменился, отправка не нужна'
             continue
         }
@@ -133,38 +136,9 @@ function Publish-Jars {
             & ssh -n @SshOptions (Get-DeployTarget) "rm -f -- $temporary" | Out-Null
             throw
         }
-        Invoke-Tool $PSScriptRoot 'ssh' (@('-n') + $SshOptions + @((Get-DeployTarget), "chmod 644 $temporary && mv -f $temporary $remoteDir/jars/$app.jar"))
+        Invoke-Tool $PSScriptRoot 'ssh' (@('-n') + $SshOptions + @((Get-DeployTarget), "chmod 644 $temporary && mv -f $temporary $remoteJar"))
     }
-    Invoke-Remote @'
-set -euo pipefail
-bash /opt/smartcloud/k8s-lite/check-host.sh
-bash /opt/smartcloud/k8s-lite/ensure-secrets.sh
-k3s kubectl apply -k /opt/smartcloud/k8s-lite
-secret_times=$(k3s kubectl -n smartcloud get secret smartcloud-secrets --show-managed-fields \
-  -o jsonpath='{.metadata.creationTimestamp} {.metadata.managedFields[*].time}')
-# Успех, если сервис работает и его под запущен позже последнего изменения jar и секрета.
-is_current() {
-  local app="${1#deployment/}" jar started time
-  jar="/opt/smartcloud/jars/$app.jar"
-  [ -f "$jar" ] || return 1
-  [ "$(k3s kubectl -n smartcloud get "$1" -o jsonpath='{.status.readyReplicas}')" = 1 ] || return 1
-  started=$(k3s kubectl -n smartcloud get pods -l "app=$app" -o jsonpath='{.items[*].status.startTime}')
-  # Ровно один под: во время замены сервис считается устаревшим.
-  [ "$(echo "$started" | wc -w)" = 1 ] || return 1
-  started=$(date -d "$started" +%s) || return 1
-  [ "$started" -gt "$(stat -c %Y "$jar")" ] || return 1
-  for time in $secret_times; do
-    [ "$started" -gt "$(date -d "$time" +%s)" ] || return 1
-  done
-}
-for d in "$@"; do
-  if is_current "$d"; then echo "$d: без изменений, рестарт не нужен"; else k3s kubectl -n smartcloud rollout restart "$d"; fi
-done
-for d in "$@"; do k3s kubectl -n smartcloud rollout status "$d" --timeout=10m; done
-# Остатки прошлой схемы доставки и неиспользуемые образы.
-rm -f /opt/smartcloud/images-*.tar.gz
-k3s crictl rmi --prune >/dev/null 2>&1 || true
-'@ $deployments
+    Invoke-Remote 'bash /opt/smartcloud/k8s-lite/rollout.sh "$@"' $items
 }
 
 # Доставка HTTPS-образа web и ожидание новой версии (аналог scripts/ship-prod.sh).

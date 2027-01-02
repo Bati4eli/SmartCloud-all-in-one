@@ -24,7 +24,7 @@ $compose = Join-Path $backend 'CI-CD-local'
 $components = if ($Component -eq 'all') { 'backend', 'web', 'android', 'desktop' } else { @($Component) }
 $apiServices = @('app-cloud-api', 'app-cloud-file-gateway', 'app-cloud-realtime-gateway')
 $javaServices = if ($Stand -eq 'dev') { $apiServices + 'app-cloud-media-worker' } else { $apiServices }
-$devServices = $javaServices + @('app-billing', 'app-py-location-preview', 'app-py-face-detector', 'app-py-image-embedder')
+$devServices = $javaServices + @('app-billing', 'app-mail', 'app-py-location-preview', 'app-py-face-detector', 'app-py-image-embedder')
 $now = [DateTimeOffset]::UtcNow
 $androidVersionCode = 1000000 + $now.ToUnixTimeSeconds() - 1735689600
 # Единая версия запуска по местному времени компьютера: её показывают все приложения.
@@ -338,12 +338,17 @@ try {
                         Invoke-Tool $backend 'docker' @('build', '--platform', 'linux/amd64', '--provenance=false', '--progress', 'plain',
                             '-t', 'smartcloud/app-billing:live', 'app-billing')
                     }
-                    Invoke-Step 'Импорт образов определения локаций и платежей в k3s' {
+                    Invoke-Step 'Сборка образа писем' {
+                        Invoke-Tool $backend 'docker' @('build', '--platform', 'linux/amd64', '--provenance=false', '--progress', 'plain',
+                            '-t', 'smartcloud/app-mail:live', 'app-mail')
+                    }
+                    Invoke-Step 'Импорт образов определения локаций, платежей и писем в k3s' {
                         Import-K3sImage 'smartcloud/app-py-location-preview:live'
                         Import-K3sImage 'smartcloud/app-billing:live'
+                        Import-K3sImage 'smartcloud/app-mail:live'
                     }
                     Invoke-Step -Delivers 'Доставка JAR и проверка rollout в k3s' {
-                        Publish-Jars ($apiServices + '=app-py-location-preview' + '=app-billing')
+                        Publish-Jars ($apiServices + '=app-py-location-preview' + '=app-billing' + '=app-mail')
                     }
                 }
             }
